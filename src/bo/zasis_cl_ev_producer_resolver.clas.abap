@@ -21,6 +21,8 @@ CLASS zasis_cl_ev_producer_resolver IMPLEMENTATION.
     " Check catalog: class must be registered and active
     " Note: SELECT from DB table (not CDS view) required for transpiler
     " compatibility. Simple single-field lookup, no DCL needed here.
+    " Written as ORDER BY PRIMARY KEY ... UP TO 1 ROWS: select_single_full_key false positive (see #204).
+    " Can return to SELECT SINGLE once the upstream rule fix lands.
     SELECT status FROM zasis_evtprodcat
       WHERE class_name = @class_name
       ORDER BY PRIMARY KEY
