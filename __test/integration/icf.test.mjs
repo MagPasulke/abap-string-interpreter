@@ -49,6 +49,20 @@ methodTests(describe, it, assert, request, RULESET);
 errorFormatTests(describe, it, assert, request, RULESET);
 bulkTests(describe, it, assert, request, RULESET);
 
+describe('Ambiguous RuleSet (ICF shim only: duplicate RULESETID cannot be seeded on SAP)', () => {
+  it('returns 500 with ZASIS_MSGS/025 when more than one header matches', async () => {
+    const { status, body } = await request('POST', '/ruleSetExecution/DupRS', {
+      body: { string_to_be_interpreted: 'test' },
+    });
+    assert.equal(status, 500);
+    const error = body.ERROR || body.error;
+    assert.ok(error, 'Expected error envelope');
+    assert.equal(error.CODE || error.code, 'ZASIS_MSGS/025');
+    assert.equal(error.STATUS || error.status, '500');
+    assert.match(error.MESSAGE || error.message, /DupRS/);
+  });
+});
+
 // ICF-only: bulk max items read from zasis_config
 describe('POST /ruleSetExecution/{id}/bulk with configured BULK_MAX', () => {
   const bulkUrl = `/ruleSetExecution/${RULESET}/bulk`;

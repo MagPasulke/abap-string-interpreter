@@ -41,6 +41,8 @@ CLASS zasis_cl_config IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD read_value.
+    " Written as ORDER BY PRIMARY KEY ... UP TO 1 ROWS: select_single_full_key false positive (see #204).
+    " Can return to SELECT SINGLE once the upstream rule fix lands.
     SELECT config_value FROM zasis_config
       WHERE config_key = @key
       ORDER BY PRIMARY KEY
