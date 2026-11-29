@@ -58,8 +58,8 @@ CLASS ltcl_ruleset_factory IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD unique_ruleset_is_loaded.
-    DATA(items) = VALUE ty_items( ( rulesetuuid = '0000000000000001' interpretationitm = '0001' ) ).
-    given_headers( VALUE #( ( rulesetuuid = '0000000000000001' rulesetid = 'UNIQUE01' ) ) ).
+    DATA(items) = VALUE ty_items( ( rulesetuuid = '00000000000000000000000000000001' interpretationitm = '0001' ) ).
+    given_headers( VALUE #( ( rulesetuuid = '00000000000000000000000000000001' rulesetid = 'UNIQUE01' ) ) ).
     sql_environment->insert_test_data( items ).
 
     DATA(ruleset_ref) = zasis_cl_ruleset_factory=>get_ruleset_by_rulesetid(
@@ -84,8 +84,8 @@ CLASS ltcl_ruleset_factory IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD ambiguous_ruleset_raises.
-    given_headers( VALUE #( ( rulesetuuid = '0000000000000001' rulesetid = 'DUP01' )
-                            ( rulesetuuid = '0000000000000002' rulesetid = 'DUP01' ) ) ).
+    given_headers( VALUE #( ( rulesetuuid = '00000000000000000000000000000001' rulesetid = 'DUP01' )
+                            ( rulesetuuid = '00000000000000000000000000000002' rulesetid = 'DUP01' ) ) ).
 
     TRY.
         zasis_cl_ruleset_factory=>get_ruleset_by_rulesetid(

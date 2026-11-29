@@ -19,8 +19,7 @@ await db.execute(`CREATE TABLE 'zasis_config' ('client' NCHAR(3) COLLATE RTRIM, 
 abap.context.databaseConnections["DEFAULT"] = db;
 
 // Seed test fixture data into in-memory transparent tables
-async function seedTestData() {
-  // Insert header for test ruleset "TestRS"
+async function insertHeader(rulesetuuid, rulesetid) {
   const header = new abap.types.Structure({
     client: new abap.types.Character(3, {qualifiedName: "MANDT"}),
     rulesetuuid: new abap.types.Hex({length: 16}),
@@ -33,9 +32,19 @@ async function seedTestData() {
     local_last_changed_at: new abap.types.Packed({length: 11, decimals: 7}),
   });
   header.get().client.set("000");
-  header.get().rulesetuuid.set("AABBCCDD11223344");
-  header.get().rulesetid.set("TestRS");
+  header.get().rulesetuuid.set(rulesetuuid);
+  header.get().rulesetid.set(rulesetid);
   await abap.statements.insertDatabase("zasis_rulesethd", {values: header});
+}
+
+async function seedTestData() {
+  // Insert header for test ruleset "TestRS"
+  await insertHeader("AABBCCDD11223344", "TestRS");
+
+  // Two headers with the same RULESETID: the SQLite table has no unique index on it,
+  // so this reproduces the ambiguous case (ZASIS_MSGS/025) in the ICF shim.
+  await insertHeader("DUP0000000000001", "DupRS");
+  await insertHeader("DUP0000000000002", "DupRS");
 
   // Insert items: one MATCH rule for MaterialNo, one MATCH rule for DeliveryNo
   const item1 = new abap.types.Structure({
