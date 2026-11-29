@@ -149,7 +149,7 @@ The project has three test layers, each covering different concerns. For a full 
 
 | Script | Command | Description |
 |--------|---------|-------------|
-| `npm run lint` | `abaplint` | Static analysis using abaplint (rules in `abaplint.json`) |
+| `npm run lint` | `abaplint` | Static analysis using abaplint (rules in `abaplint.jsonc`) |
 | `npm run typecheck` | `tsc --noEmit` | TypeScript type-checking for scripts/*.ts and .opencode/plugins/adt/*.ts |
 | `npm run typecheck:ci` | `tsc --noEmit` | TypeScript type-checking for scripts/*.ts only (used in CI, no OpenCode plugin dependency) |
 | `npm run unit` | Transpile + run in Node.js | Transpiles ABAP to JS via `abap_transpile.json` and runs unit tests |
@@ -179,7 +179,7 @@ The project has three test layers, each covering different concerns. For a full 
 
 ## Prohibitions and Safeguards
 
-- **Do not modify `abaplint.json` or `abap_transpile.json`** unless the user explicitly instructs it. These files define the project's linting rules and transpilation configuration and must not be changed as a side effect of other work.
+- **Do not modify `abaplint.jsonc` or `abap_transpile.json`** unless the user explicitly instructs it. These files define the project's linting rules and transpilation configuration and must not be changed as a side effect of other work.
 - **Disabling, muting, or bypassing linter checks is strictly forbidden.** This includes adding rule overrides, ignore comments, or any configuration changes intended to silence a failing check rather than fix it. Tests and lint rules exist to enforce correctness — circumventing them defeats their purpose.
 - **When a lint, typecheck, or unit test fails: fix the root cause in the ABAP source code first.** Do not reach for configuration changes as a quick fix. If the issue genuinely cannot be resolved in the code (e.g. a false positive with no workaround), stop and seek guidance from the user before making any tooling changes.
 ---

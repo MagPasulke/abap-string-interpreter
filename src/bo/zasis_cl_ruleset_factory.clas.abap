@@ -36,6 +36,7 @@ CLASS zasis_cl_ruleset_factory IMPLEMENTATION.
   METHOD get_ruleset_by_rulesetid.
 
     DATA rulesetitems TYPE zasis_tt_rulesetitm.
+    DATA headers TYPE STANDARD TABLE OF zasis_rulesethd WITH EMPTY KEY.
 
     DATA(checker) = COND #( WHEN auth_checker IS BOUND
                             THEN auth_checker
@@ -51,15 +52,24 @@ CLASS zasis_cl_ruleset_factory IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    SELECT SINGLE * FROM zasis_rulesethd
+    SELECT * FROM zasis_rulesethd
       WHERE rulesetid = @ruleset_id
-      INTO @DATA(rulesetheader).
+      ORDER BY rulesetuuid
+      INTO TABLE @headers
+      UP TO 2 ROWS.
     IF sy-subrc <> 0.
       RAISE EXCEPTION NEW zasis_cx_exc(
         textid  = zasis_cx_exc=>unknown_ruleset
         ruleset = ruleset_id
       ).
     ENDIF.
+    IF lines( headers ) > 1.
+      RAISE EXCEPTION NEW zasis_cx_exc(
+        textid  = zasis_cx_exc=>ambiguous_ruleset
+        ruleset = ruleset_id
+      ).
+    ENDIF.
+    DATA(rulesetheader) = headers[ 1 ].
 
     SELECT * FROM zasis_rulesetitm              "#EC SELECT_PERFORMANCE
       WHERE rulesetuuid = @rulesetheader-rulesetuuid

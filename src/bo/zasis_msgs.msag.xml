@@ -146,6 +146,12 @@
      <MSGNR>024</MSGNR>
      <TEXT>Configuration key &amp;1 is not allowed</TEXT>
     </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZASIS_MSGS</ARBGB>
+     <MSGNR>025</MSGNR>
+     <TEXT>RuleSet &amp;1 is ambiguous: more than one header found</TEXT>
+    </T100>
    </T100>
   </asx:values>
  </asx:abap>
