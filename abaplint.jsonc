@@ -98,6 +98,8 @@
     "begin_single_include": true,
     "aff_and_xml": true,
     "cds_parser_error": true,
+    "cds_check_syntax": true,
+    "bdef_check_syntax": true,
     "check_ddic": true,
     "fm_global_parameters_obsolete": true,
     "implicit_start_of_selection": true,
