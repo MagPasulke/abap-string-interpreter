@@ -1,4 +1,5 @@
 projection;
+strict ( 2 );
 use draft;
 
 define behavior for ZASIS_C_RULESET alias RuleSet
@@ -9,6 +10,12 @@ define behavior for ZASIS_C_RULESET alias RuleSet
 
   use action testRuleSet;
   use action copyRuleSet;
+
+  use action Edit;
+  use action Activate;
+  use action Discard;
+  use action Resume;
+  use action Prepare;
 
   use association _Items { create; with draft; }
 }
