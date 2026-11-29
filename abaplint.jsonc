@@ -200,6 +200,7 @@
     "superfluous_value": true,
     "static_call_via_instance": true,
     "sql_escape_host_variables": true,
+    "select_single_full_key": true,
     "select_add_order_by": {
       "skipForAllEntries": true,
       "exclude": []
