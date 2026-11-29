@@ -1,5 +1,5 @@
 @AccessControl.authorizationCheck: #MANDATORY
-@EndUserText.label: 'ABAP String Interpreter Service - Ruleset Cons.View'
+@EndUserText.label: 'ASIS - Ruleset Header Consumption'
 @Search.searchable: true
 @Metadata.allowExtensions: true
 define root view entity ZASIS_C_RULESET
