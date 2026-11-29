@@ -41,11 +41,15 @@ CLASS zasis_cl_config IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD read_value.
-    SELECT SINGLE config_value FROM zasis_config
+    SELECT config_value FROM zasis_config
       WHERE config_key = @key
-      INTO @value.
+      ORDER BY PRIMARY KEY
+      INTO TABLE @DATA(values)
+      UP TO 1 ROWS.
     IF sy-subrc <> 0.
       CLEAR value.
+    ELSE.
+      value = values[ 1 ].
     ENDIF.
   ENDMETHOD.
 
