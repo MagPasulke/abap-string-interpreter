@@ -41,17 +41,11 @@ CLASS zasis_cl_config IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD read_value.
-    " Written as ORDER BY PRIMARY KEY ... UP TO 1 ROWS: select_single_full_key false positive (see #204).
-    " Can return to SELECT SINGLE once the upstream rule fix lands.
-    SELECT config_value FROM zasis_config
+    SELECT SINGLE config_value FROM zasis_config
       WHERE config_key = @key
-      ORDER BY PRIMARY KEY
-      INTO TABLE @DATA(values)
-      UP TO 1 ROWS.
+      INTO @value.
     IF sy-subrc <> 0.
       CLEAR value.
-    ELSE.
-      value = values[ 1 ].
     ENDIF.
   ENDMETHOD.
 
