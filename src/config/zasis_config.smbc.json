@@ -7,7 +7,7 @@
   },
   "serviceConfiguration": {
     "serviceBinding": "ZASIS_UI_CONFIG_O4",
-    "serviceName": "ZASIS_UI_CONFIG",
+    "serviceName": "ZASIS_UI_CONFIG_O4",
     "serviceVersion": "0001",
     "rootEntitySet": "Config",
     "name": "ASIS - Configuration",
