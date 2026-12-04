@@ -21,45 +21,25 @@ This page describes how to install ZASIS into a SAP system and activate its acce
 
 ---
 
-## Step 2: Activate the Fiori UI (OData V4 Service Binding)
+## Step 2: Check the Fiori UI services (OData V4 Service Bindings)
 
-**RuleSet Maintenance UI:**
+The repository ships four OData V4 UI service bindings. abapGit creates and publishes them during the pull, so no manual creation is needed:
 
-The service definition `ZASIS_UI_RULESET` is installed via abapGit. The corresponding service binding is gitignored and must be created manually:
+| Service binding | Service definition | UI |
+|---|---|---|
+| `ZASIS_UI_RULESET_O4` | `ZASIS_UI_RULESET` | RuleSet maintenance |
+| `ZASIS_UI_CUSTLOGCATALOG_O4` | `ZASIS_UI_CUSTLOGCATALOG` | Custom Logic Catalog (register custom logic implementations) |
+| `ZASIS_UI_EVTPRODCATALOG_O4` | `ZASIS_UI_EVTPRODCATALOG` | Event Producer Catalog (register event producer implementations) |
+| `ZASIS_UI_CONFIG_O4` | `ZASIS_UI_CONFIG` | Configuration (technical settings such as `BULK_MAX`) |
 
-1. In ADT, create a new **OData V4 UI** service binding bound to the service definition `ZASIS_UI_RULESET`.
-2. Give it a name of your choice (e.g. `ZASIS_UI_RULESET_O4`).
-3. Click **Publish** to activate it.
-4. The Fiori Elements RuleSet maintenance UI is now available via the published service URL.
+Requirements and notes:
 
-**Custom Logic Catalog UI** (for registering custom logic implementations):
+- **abapGit v1.133.0 or later** is required to serialize and publish service bindings.
+- **Local publishing must be allowed in the target client.** Development clients allow it; test, productive and customizing clients refuse it, and the whole pull then fails.
+- **Keep the binding names.** The configuration maintenance object `ZASIS_CONFIG` (`src/config/zasis_config.smbc.json`) references `ZASIS_UI_CONFIG_O4` by name.
+- On every pull, abapGit unpublishes each binding first and republishes it because the repository files contain `PUBLISHED=true`.
 
-The service definition `ZASIS_UI_CUSTLOGCATALOG` is installed via abapGit. The service binding must be created manually, the same way as for the RuleSet UI:
-
-1. In ADT, create a new **OData V4 UI** service binding bound to the service definition `ZASIS_UI_CUSTLOGCATALOG`.
-2. Give it a name of your choice (e.g. `ZASIS_UI_CUSTCATALOG_O4`).
-3. Click **Publish** to activate it.
-4. The Custom Logic Catalog UI is now available via the published service URL.
-
-**Event Producer Catalog UI** (for registering event producer implementations):
-
-The service definition `ZASIS_UI_EVTPRODCATALOG` is installed via abapGit. The service binding must be created manually:
-
-1. In ADT, create a new **OData V4 UI** service binding bound to the service definition `ZASIS_UI_EVTPRODCATALOG`.
-2. Give it a name of your choice (e.g. `ZASIS_UI_EVTPRODCATALOG_O4`).
-3. Click **Publish** to activate it.
-4. The Event Producer Catalog UI is now available via the published service URL.
-
-**Configuration UI** (for maintaining technical configuration such as `BULK_MAX`):
-
-The service definition `ZASIS_UI_CONFIG` is installed via abapGit. The service binding must be created manually:
-
-1. In ADT, create a new **OData V4 UI** service binding bound to the service definition `ZASIS_UI_CONFIG`.
-2. Give it a name of your choice (e.g. `ZASIS_UI_CONFIG_O4`).
-3. Click **Publish** to activate it.
-4. Entries can now be maintained via the service binding preview.
-
-Maintaining configuration requires `ZASIS_GRL` (see [Authorization](authorization.md#configuration-maintenance)).
+After the pull, open a binding in ADT to check that it is published and to start the Fiori Elements preview. Maintaining configuration requires `ZASIS_GRL` (see [Authorization](authorization.md#configuration-maintenance)).
 
 ---
 
