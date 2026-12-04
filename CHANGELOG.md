@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.3.0](https://github.com/MagPasulke/abap-string-interpreter/compare/abap-string-interpreter-v1.2.0...abap-string-interpreter-v1.3.0) (2026-12-04)
+
+
+### Features
+
+* track service bindings in repository ([#198](https://github.com/MagPasulke/abap-string-interpreter/issues/198)) ([d29761f](https://github.com/MagPasulke/abap-string-interpreter/commit/d29761f97c0e8770084b6763868e51052ed6a159))
+
+
+### Bug Fixes
+
+* reference service binding's service name in config SMBC ([#219](https://github.com/MagPasulke/abap-string-interpreter/issues/219)) ([3202da0](https://github.com/MagPasulke/abap-string-interpreter/commit/3202da0fbe2c4281e02c1433169585c48e39fb8a))
+
+
+### Development & Tooling
+
+* **deps:** bump the github-actions group with 2 updates ([#216](https://github.com/MagPasulke/abap-string-interpreter/issues/216)) ([e5c9831](https://github.com/MagPasulke/abap-string-interpreter/commit/e5c983177289893b7b385825756943f30b744399))
+* remove project MCP servers from OpenCode config and update MCP docs ([#218](https://github.com/MagPasulke/abap-string-interpreter/issues/218)) ([f833eeb](https://github.com/MagPasulke/abap-string-interpreter/commit/f833eeb956e0c2041a2b40101d6a7d7222e0a7ed))
+* update deps ([#214](https://github.com/MagPasulke/abap-string-interpreter/issues/214)) ([81d00c4](https://github.com/MagPasulke/abap-string-interpreter/commit/81d00c4ee30cc9cb03dadfd4173a749b321ef183))
+
 ## [1.2.0](https://github.com/MagPasulke/abap-string-interpreter/compare/abap-string-interpreter-v1.1.0...abap-string-interpreter-v1.2.0) (2026-11-29)
 
 
