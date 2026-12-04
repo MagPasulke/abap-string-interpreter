@@ -10,7 +10,7 @@ CLASS zasis_cl_ruleset_factory DEFINITION
     "! @parameter ruleset_id   | ID of the RuleSet to load
     "! @parameter auth_checker | Authorization checker; defaults to zasis_cl_auth_checker when not provided
     "! @parameter ruleset_ref  | Reference to the loaded or cached RuleSet instance
-    "! @raising   zasis_cx_exc     | Raised when the RuleSet does not exist or has no items
+    "! @raising   zasis_cx_exc     | Raised when the RuleSet does not exist or has no items, or when the RuleSet ID is ambiguous (multiple headers)
     "! @raising   zasis_cx_no_auth | Raised when the user lacks read authorization for the RuleSet
     CLASS-METHODS get_ruleset_by_rulesetid IMPORTING ruleset_id   TYPE zasis_ruleset_id
                                                      auth_checker TYPE REF TO zasis_if_auth_checker OPTIONAL
@@ -36,6 +36,7 @@ CLASS zasis_cl_ruleset_factory IMPLEMENTATION.
   METHOD get_ruleset_by_rulesetid.
 
     DATA rulesetitems TYPE zasis_tt_rulesetitm.
+    DATA headers TYPE STANDARD TABLE OF zasis_rulesethd WITH EMPTY KEY.
 
     DATA(checker) = COND #( WHEN auth_checker IS BOUND
                             THEN auth_checker
@@ -51,15 +52,25 @@ CLASS zasis_cl_ruleset_factory IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    SELECT SINGLE * FROM zasis_rulesethd
+    SELECT * FROM zasis_rulesethd
       WHERE rulesetid = @ruleset_id
-      INTO @DATA(rulesetheader).
+      ORDER BY rulesetuuid
+      INTO TABLE @headers
+      UP TO 2 ROWS.
     IF sy-subrc <> 0.
       RAISE EXCEPTION NEW zasis_cx_exc(
         textid  = zasis_cx_exc=>unknown_ruleset
         ruleset = ruleset_id
       ).
     ENDIF.
+    IF lines( headers ) > 1.
+      RAISE EXCEPTION NEW zasis_cx_exc(
+        textid      = zasis_cx_exc=>ambiguous_ruleset
+        ruleset     = ruleset_id
+        http_status = '500'
+      ).
+    ENDIF.
+    DATA(rulesetheader) = headers[ 1 ].
 
     SELECT * FROM zasis_rulesetitm              "#EC SELECT_PERFORMANCE
       WHERE rulesetuuid = @rulesetheader-rulesetuuid

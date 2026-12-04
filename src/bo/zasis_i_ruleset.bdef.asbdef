@@ -1,4 +1,5 @@
 managed implementation in class zbp_asis_i_ruleset unique;
+strict ( 2 );
 with draft;
 
 define behavior for ZASIS_I_RULESET alias RuleSet
@@ -21,9 +22,13 @@ etag master LocalLastChangedAt
 
   validation checkUniqueRuleSetId on save { field RuleSetId; create; }
 
+  draft action Edit;
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Resume;
   draft determine action Prepare
   {
-    validation checkUniqueRuleSetId; // <-- Hier fehlte der Eintrag
+    validation checkUniqueRuleSetId;
     validation ZASIS_I_RULESETITEM~checkIsValidRegex;
     validation ZASIS_I_RULESETITEM~checkEventProducer;
     validation ZASIS_I_RULESETITEM~checkCustomLogic;

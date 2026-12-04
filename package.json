@@ -1,6 +1,6 @@
 {
   "name": "abap-string-interpreter",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "ZASIS - ABAP String Interpreter",
   "scripts": {
     "unit": "node -e \"fs=require('fs');fs.rmSync('output',{recursive:true,force:true})\" && abap_transpile && echo RUNNING && node output/index.mjs",
@@ -16,7 +16,7 @@
   "author": "Philipp Doelker",
   "license": "MIT",
   "devDependencies": {
-    "@abaplint/cli": "^2.120.125",
+    "@abaplint/cli": "^2.120.127",
     "@abaplint/database-sqlite": "^2.14.35",
     "@abaplint/runtime": "^2.14.41",
     "@abaplint/transpiler-cli": "^2.14.41",

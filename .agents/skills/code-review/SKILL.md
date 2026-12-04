@@ -15,9 +15,9 @@ All axes run as **parallel sub-agents** so they don't pollute each other's conte
 
 This is an **ABAP project** stored in abapGit file format (`.clas.abap`, `.intf.abap`, `.ddls.asddls`, `.bdef.asbdef`, XML metadata, …) without a live SAP connection. Target: **ABAP Cloud / ABAP Platform 2023 (SAP BASIS 758)**, Clean Core. Review ABAP code by **[Clean ABAP](https://github.com/SAP/styleguides/blob/main/clean-abap/CleanABAP.md)** principles and use the MCP servers to check it against ABAP best practice instead of relying on memory:
 
-- `mcp_abap-mcp_abap_feature_matrix`: is every syntax/feature used available on 758?
-- `mcp_sap-released-_sap_check_clean_core_compliance`: is every SAP standard object used released for ABAP Cloud? Suggest a successor via `mcp_sap-released-_sap_find_successor` if not.
-- `mcp_abap-mcp_sap_community_search` / `mcp_abap-mcp_search`: confirm RAP patterns (behavior definitions, draft, validations, determinations, actions, authorization, feature control) and other non-trivial ABAP idioms against SAP documentation.
+- `sap-docs-abap` → `abap_feature_matrix`: is every syntax/feature used available on 758?
+- `sap-docs-abap` → `sap_get_object_details` (with `target_clean_core_level: "A"`): is every SAP standard object used released for ABAP Cloud? Suggest the `successor` it returns if not.
+- `sap-docs-abap` → `sap_community_search` / `search`: confirm RAP patterns (behavior definitions, draft, validations, determinations, actions, authorization, feature control) and other non-trivial ABAP idioms against SAP documentation.
 
 `npm run lint` (abaplint, rules in `abaplint.json`) already enforces many style rules; don't report what it catches.
 

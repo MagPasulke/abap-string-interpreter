@@ -169,8 +169,6 @@ CLASS lhc_ZASIS_I_RULESET DEFINITION INHERITING FROM cl_abap_behavior_handler.
 
     METHODS get_global_authorizations  FOR GLOBAL AUTHORIZATION ##CALLED
       IMPORTING REQUEST requested_authorizations FOR ruleset RESULT result. ##CALLED
-    METHODS get_instance_features FOR INSTANCE FEATURES
-      IMPORTING keys REQUEST requested_features FOR ruleset RESULT result ##NEEDED. ##NEEDED
     METHODS checkuniquerulesetid FOR VALIDATE ON SAVE ##CALLED
       IMPORTING keys FOR ruleset~checkuniquerulesetid.
     METHODS testRuleSet FOR MODIFY ##CALLED
@@ -237,9 +235,6 @@ CLASS lhc_ZASIS_I_RULESET IMPLEMENTATION.
 
       ENDIF.
     ENDIF.
-  ENDMETHOD.
-
-  METHOD get_instance_features.
   ENDMETHOD.
 
   METHOD checkUniqueRuleSetId.

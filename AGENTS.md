@@ -116,26 +116,23 @@ For the full exception handling guide — class hierarchy, message class (`ZASIS
 
 ## MCP Servers
 
-Two MCP servers are configured in `.vscode/mcp.json` to assist development:
+Two MCP servers assist development. They are configured per machine, not in this repository: Claude Code in user scope (`claude mcp add --scope user`), OpenCode in the global config (`~/.config/opencode/opencode.json`). Tool names below are given as `server` → `tool`; each client adds its own prefix (e.g. `mcp__sap-docs-abap__abap_feature_matrix` in Claude Code).
 
-1. **`abap-mcp`** (`mcp_abap-mcp_*` tools) — General ABAP development assistance:
-   - `mcp_abap-mcp_abap_feature_matrix` — Check ABAP feature availability across platform versions to ensure compatibility with the target release (816)
-   - `mcp_abap-mcp_abap_lint` — ABAP linting support
-   - `mcp_abap-mcp_sap_community_search` / `mcp_abap-mcp_search` — Search SAP community and documentation
-   - `mcp_abap-mcp_sap_get_object_details` / `mcp_abap-mcp_sap_search_objects` — Look up SAP standard object details
+1. **`sap-docs-abap`** (remote, `https://mcp-abap.marianzeis.de/mcp`) — SAP documentation and released-objects reference:
+   - `abap_feature_matrix` — Check ABAP feature availability across platform versions to ensure compatibility with the target release (816)
+   - `abap_lint` — ABAP linting support
+   - `sap_community_search` / `search` / `fetch` — Search and read SAP community content and documentation
+   - `sap_get_object_details` — Release state of a single SAP object; pass `target_clean_core_level` for a **Clean Core compliance verdict** and see `successor` for replacements of deprecated objects
+   - `sap_search_objects` — Search released SAP objects by name, topic, application component, or Clean Core level
 
-2. **`sap-released-objects`** (`mcp_sap-released-_sap_*` tools) — SAP released objects reference:
-   - `mcp_sap-released-_sap_check_clean_core_compliance` — **Verify that used SAP objects are released for Cloud development / Clean Core compliance**
-   - `mcp_sap-released-_sap_find_successor` — Find successors for deprecated objects
-   - `mcp_sap-released-_sap_get_object_details` — Get details about released objects
-   - `mcp_sap-released-_sap_search_objects` — Search for released SAP objects
+2. **`sap-trial`** (local, ARC-1) — Connection to the local ABAP development system (Docker container `a4h`). Credentials and permissions are read from `~/.config/arc-1/.env`, never from MCP config. Tools: `SAPSearch`, `SAPRead`, `SAPContext`, `SAPNavigate`, `SAPQuery`, `SAPLint`, `SAPDiagnose`, `SAPWrite`, `SAPActivate`, `SAPManage`, `SAPTransport`, `SAPGit`. Same rule as workflow step 9: never write, activate, or pull into the SAP system without explicit user confirmation.
 
-**Use `mcp_abap-mcp_abap_feature_matrix`** when writing new ABAP code to verify syntax/feature availability on the target platform version.
-**Use `mcp_sap-released-_sap_check_clean_core_compliance`** when referencing SAP standard objects to ensure Clean Core compliance.
+**Use `sap-docs-abap` → `abap_feature_matrix`** when writing new ABAP code to verify syntax/feature availability on the target platform version.
+**Use `sap-docs-abap` → `sap_get_object_details`** (with `target_clean_core_level`) when referencing SAP standard objects to ensure Clean Core compliance.
 
 ### When to Research Before Implementing
 
-For **complex ABAP RESTful RAP features** (e.g. new behavior definitions, validations, determinations, actions, draft handling, side effects, authorization, feature control, event bindings), **always research SAP documentation first** using the MCP tools before writing code. Use `mcp_abap-mcp_sap_community_search`, `mcp_abap-mcp_search`, or `mcp_abap-mcp_sap_get_object_details` to look up the correct patterns, annotations, and syntax. This is not necessary for simple, well-known coding tasks — but RAP has many nuances and version-specific behaviors that require consulting official documentation to get right.
+For **complex ABAP RESTful RAP features** (e.g. new behavior definitions, validations, determinations, actions, draft handling, side effects, authorization, feature control, event bindings), **always research SAP documentation first** using the MCP tools before writing code. Use `sap-docs-abap` → `sap_community_search`, `search`, or `fetch` to look up the correct patterns, annotations, and syntax. This is not necessary for simple, well-known coding tasks — but RAP has many nuances and version-specific behaviors that require consulting official documentation to get right.
 
 ### Token Efficiency
 
@@ -149,7 +146,7 @@ The project has three test layers, each covering different concerns. For a full 
 
 | Script | Command | Description |
 |--------|---------|-------------|
-| `npm run lint` | `abaplint` | Static analysis using abaplint (rules in `abaplint.json`) |
+| `npm run lint` | `abaplint` | Static analysis using abaplint (rules in `abaplint.jsonc`) |
 | `npm run typecheck` | `tsc --noEmit` | TypeScript type-checking for scripts/*.ts and .opencode/plugins/adt/*.ts |
 | `npm run typecheck:ci` | `tsc --noEmit` | TypeScript type-checking for scripts/*.ts only (used in CI, no OpenCode plugin dependency) |
 | `npm run unit` | Transpile + run in Node.js | Transpiles ABAP to JS via `abap_transpile.json` and runs unit tests |
@@ -179,7 +176,7 @@ The project has three test layers, each covering different concerns. For a full 
 
 ## Prohibitions and Safeguards
 
-- **Do not modify `abaplint.json` or `abap_transpile.json`** unless the user explicitly instructs it. These files define the project's linting rules and transpilation configuration and must not be changed as a side effect of other work.
+- **Do not modify `abaplint.jsonc` or `abap_transpile.json`** unless the user explicitly instructs it. These files define the project's linting rules and transpilation configuration and must not be changed as a side effect of other work.
 - **Disabling, muting, or bypassing linter checks is strictly forbidden.** This includes adding rule overrides, ignore comments, or any configuration changes intended to silence a failing check rather than fix it. Tests and lint rules exist to enforce correctness — circumventing them defeats their purpose.
 - **When a lint, typecheck, or unit test fails: fix the root cause in the ABAP source code first.** Do not reach for configuration changes as a quick fix. If the issue genuinely cannot be resolved in the code (e.g. a false positive with no workaround), stop and seek guidance from the user before making any tooling changes.
 ---

@@ -13,6 +13,7 @@ CLASS ltcl_message_consistency DEFINITION FOR TESTING
     METHODS test_invalid_api_route FOR TESTING.
     METHODS test_content_not_json FOR TESTING.
     METHODS test_unknown_ruleset FOR TESTING.
+    METHODS test_ambiguous_ruleset FOR TESTING.
     METHODS test_invalid_interpret_type FOR TESTING.
     METHODS test_error_custom_log_proc FOR TESTING.
     METHODS test_string_to_interpret_empty FOR TESTING.
@@ -54,6 +55,10 @@ CLASS ltcl_message_consistency IMPLEMENTATION.
 
   METHOD test_unknown_ruleset.
     assert_message_resolves( textid = zasis_cx_exc=>unknown_ruleset ).
+  ENDMETHOD.
+
+  METHOD test_ambiguous_ruleset.
+    assert_message_resolves( textid = zasis_cx_exc=>ambiguous_ruleset ).
   ENDMETHOD.
 
   METHOD test_invalid_interpret_type.

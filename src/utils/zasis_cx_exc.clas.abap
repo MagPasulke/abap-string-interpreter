@@ -34,6 +34,15 @@ CLASS zasis_cx_exc DEFINITION
                  attr4 TYPE scx_attrname VALUE '',
                END OF unknown_ruleset.
 
+    CONSTANTS: BEGIN OF ambiguous_ruleset,
+                 msgid TYPE symsgid      VALUE 'ZASIS_MSGS',
+                 msgno TYPE symsgno      VALUE '025',
+                 attr1 TYPE scx_attrname VALUE 'RULESET',
+                 attr2 TYPE scx_attrname VALUE '',
+                 attr3 TYPE scx_attrname VALUE '',
+                 attr4 TYPE scx_attrname VALUE '',
+               END OF ambiguous_ruleset.
+
     CONSTANTS: BEGIN OF invalid_interpretation_type,
                  msgid TYPE symsgid      VALUE 'ZASIS_MSGS',
                  msgno TYPE symsgno      VALUE '008',
