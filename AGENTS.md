@@ -155,6 +155,7 @@ The project has three test layers, each covering different concerns. For a full 
 | `npm run icf-server` | Express server | Starts standalone server on port 3040 for manual curl testing |
 | `npm run sap-test` | `node --test` | Same shared scenarios against real SAP system |
 | `npm run sap-auth-test` | `node --test` | SAP-only auth tests (401/403) |
+| `npm run coverage` | `node scripts/coverage-report.ts` | Line coverage of `src/` per ABAP file (unit + ICF tests, via V8 coverage and the transpiler's source maps); needs `npm run unit` first. `-- --detail <file>` lists the uncovered lines. Report only, no threshold — runs in `.github/workflows/coverage.yml` |
 
 ### Test Layers Overview
 
