@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.4.0](https://github.com/MagPasulke/abap-string-interpreter/compare/abap-string-interpreter-v1.3.0...abap-string-interpreter-v1.4.0) (2026-12-10)
+
+
+### Features
+
+* add code coverage report for ABAP sources ([#220](https://github.com/MagPasulke/abap-string-interpreter/issues/220)) ([2af1ba9](https://github.com/MagPasulke/abap-string-interpreter/commit/2af1ba991b416b2ec5c14216dd76df4fcbfa46c8))
+
+
+### Development & Tooling
+
+* **deps:** bump actions/setup-node from 7.1.0 to 7.2.0 in the github-actions group ([#223](https://github.com/MagPasulke/abap-string-interpreter/issues/223)) ([6431c4c](https://github.com/MagPasulke/abap-string-interpreter/commit/6431c4c1c8cee66a347fd548ad9f29fd46b1ebba))
+* **deps:** bump cross-spawn from 7.0.6 to 7.1.2 in the npm_and_yarn group across 1 directory ([#226](https://github.com/MagPasulke/abap-string-interpreter/issues/226)) ([1589550](https://github.com/MagPasulke/abap-string-interpreter/commit/1589550b082af6f9f241eaf6d877966695fade8e))
+* remove SAP CI integration ([#227](https://github.com/MagPasulke/abap-string-interpreter/issues/227)) ([8078286](https://github.com/MagPasulke/abap-string-interpreter/commit/80782864c23d729505c99515ce37c0284dced759))
+
 ## [1.3.0](https://github.com/MagPasulke/abap-string-interpreter/compare/abap-string-interpreter-v1.2.0...abap-string-interpreter-v1.3.0) (2026-12-04)
 
 
