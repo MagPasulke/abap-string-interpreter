@@ -1,6 +1,6 @@
 # CI/CD
 
-ZASIS uses GitHub Actions for continuous integration, automated deployment to SAP, release management, and documentation maintenance. All workflows are defined in `.github/workflows/`.
+ZASIS uses GitHub Actions for continuous integration, release management, and documentation maintenance. All workflows are defined in `.github/workflows/`.
 
 ---
 
@@ -17,23 +17,7 @@ ZASIS uses GitHub Actions for continuous integration, automated deployment to SA
 
 **Purpose:** This is the primary quality gate. A PR cannot be considered ready for merge unless all four checks pass. The CI run is deliberately kept fast (5-minute timeout) to preserve developer feedback loops.
 
-The CI workflow intentionally does not connect to a SAP system. Off-stack testing covers everything that can be verified without one. SAP-specific validation (real auth, HANA, CDS) is handled separately via the deploy workflow and on-system ABAP Unit tests.
-
----
-
-## SAP Deployment Workflow (`deploy-sap.yml`)
-
-**Trigger:** Manual (`workflow_dispatch`) — can only be triggered from `main`.
-
-**What it does:**
-
-1. **Verify CI** — checks the GitHub Actions API to confirm that the exact commit SHA on `main` has a completed, successful `ci.yml` push run. If no such run exists, or if it did not succeed, the workflow fails immediately. This prevents deploying code that was never CI-validated.
-
-2. **Sync to SAP** — calls `scripts/adt-gitpull-ci.ts` using ADT API credentials stored as repository secrets (`SAP_ADT_URL`, `SAP_ADT_USER`, `SAP_ADT_PASSWORD`; optional `SAP_ADT_CA_FILE` for a CA certificate file not trusted by Node.js). Requires the abapGit ADT backend (`/sap/bc/adt/abapgit/repos`) on the SAP system. This triggers an abapGit pull on the target SAP system, synchronising the `main` branch.
-
-**Why manual?** SAP system access is treated as a controlled environment. Automatic deployment on every merge would risk introducing breaking changes to a shared system before they have been manually verified. The deploy step is a deliberate gate that a developer runs when they are ready to validate on-stack.
-
-**After deployment:** Run ABAP Unit tests on the SAP system to confirm all tests pass. This can be done via the `adt_rununit` OpenCode tool or directly in ADT.
+The CI workflow intentionally does not connect to a SAP system. Off-stack testing covers everything that can be verified without one. SAP-specific validation (real auth, HANA, CDS) is a manual developer step: syncing the branch to a SAP system via abapGit (e.g. `adt_gitpull`) and running ABAP Unit tests there (e.g. `adt_rununit`). There is no CI integration with a SAP system.
 
 ---
 
