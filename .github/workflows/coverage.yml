@@ -1,0 +1,48 @@
+name: coverage
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions: {}
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        # runs scripts/coverage-report.ts with Node's built-in type stripping
+        node-version: lts/*
+    - run: npm ci
+    # transpiles src/ to output/ (with source maps) and runs the unit tests once
+    - run: npm run unit
+    - name: Measure coverage
+      run: npm run coverage
+    # a report, not a gate: the useful question is which file is low and
+    # whether that matters, not whether a number cleared a bar
+    - name: Write job summary
+      if: ${{ !cancelled() }}
+      run: |
+        {
+          echo "## Line coverage of \`src/\` per ABAP file"
+          echo
+          echo "Commit \`${GITHUB_SHA}\`. Unit = transpiled ABAP Unit tests, ICF = ICF shim integration tests."
+          echo
+          cat coverage/coverage.md
+        } >> "$GITHUB_STEP_SUMMARY"
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: ${{ !cancelled() }}
+      with:
+        name: coverage
+        path: |
+          coverage/coverage.md
+          coverage/coverage.json

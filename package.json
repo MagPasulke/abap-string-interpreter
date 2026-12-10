@@ -11,7 +11,8 @@
     "icf-test": "node --test __test/integration/icf.test.mjs",
     "icf-server": "node __test/integration/serve.mjs",
     "sap-test": "node --test __test/integration/sap.test.mjs",
-    "sap-auth-test": "node --test __test/integration/sap-auth.test.mjs"
+    "sap-auth-test": "node --test __test/integration/sap-auth.test.mjs",
+    "coverage": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/coverage-report.ts"
   },
   "author": "Philipp Doelker",
   "license": "MIT",
