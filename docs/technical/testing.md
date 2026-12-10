@@ -16,7 +16,7 @@ For the philosophy behind off-stack testing and the toolchain that enables it, s
 | **Speed** | ~2s | ~400ms | ~5s+ |
 | **Scope** | Single class, mocked deps | Full HTTP stack, SQLite DB | Full system, real auth, HANA |
 
-All three are run in CI: the first two automatically on every push and PR; the SAP integration tests manually via the `deploy-sap` workflow after merge to main.
+The first two run in CI on every push and PR. The HTTP integration tests run manually from a developer machine against a SAP system; they are not part of CI.
 
 ---
 
