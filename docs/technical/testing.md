@@ -140,11 +140,14 @@ npm run icf-server
     "sap": {
       "baseUrl": "https://<host>:<port>/zasis/api",
       "client": "001",
-      "auth_b64": "<base64 of user:password>",
+      "user": "<user>",
+      "password": "<password>",
       "ruleSetId": "MySample"
     }
   }
   ```
+
+  The password is stored in plain text, so use a test user. Existing files with `auth_b64` (Base64 of `user:password`) instead of `user` and `password` still work.
 
   `ruleSetId` is optional (default `MySample`). Additional `sap*` keys run the scenarios against further systems.
 - If the system's TLS certificate is not trusted by Node.js, point `NODE_EXTRA_CA_CERTS` to its CA file, e.g. `NODE_EXTRA_CA_CERTS=/path/to/ca.pem npm run sap-test`

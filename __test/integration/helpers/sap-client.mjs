@@ -14,8 +14,12 @@ try {
   const raw = readFileSync(envPath, 'utf-8');
   const parsed = JSON.parse(raw);
   for (const [key, value] of Object.entries(parsed)) {
-    if (key.startsWith('sap') && value.baseUrl && value.auth_b64) {
-      allEnvs[key] = value;
+    // auth_b64 is the older way to configure the credentials and still works
+    const auth_b64 = value.user && value.password
+      ? Buffer.from(`${value.user}:${value.password}`).toString('base64')
+      : value.auth_b64;
+    if (key.startsWith('sap') && value.baseUrl && auth_b64) {
+      allEnvs[key] = { ...value, auth_b64 };
     }
   }
 } catch {
