@@ -1,0 +1,20 @@
+{
+  "formatVersion": "1",
+  "header": {
+    "description": "ASIS - Event Producer Catalog Maintenance Object",
+    "originalLanguage": "en",
+    "abapLanguageVersion": "cloudDevelopment"
+  },
+  "serviceConfiguration": {
+    "serviceBinding": "ZASIS_UI_EVTPRODCATALOG_O4",
+    "serviceName": "ZASIS_UI_EVTPRODCATALOG_O4",
+    "serviceVersion": "0001",
+    "rootEntitySet": "EvtProdCatalog",
+    "name": "ASIS - Event Producer Catalog",
+    "configurationGroup": "",
+    "skipRootEntity": false
+  },
+  "appConfiguration": {
+    "listReport": {}
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "formatVersion": "1",
+  "header": {
+    "description": "ASIS - Custom Logic Catalog Maintenance Object",
+    "originalLanguage": "en",
+    "abapLanguageVersion": "cloudDevelopment"
+  },
+  "serviceConfiguration": {
+    "serviceBinding": "ZASIS_UI_CUSTLOGCATALOG_O4",
+    "serviceName": "ZASIS_UI_CUSTLOGCATALOG_O4",
+    "serviceVersion": "0001",
+    "rootEntitySet": "CustLogCatalog",
+    "name": "ASIS - Custom Logic Catalog",
+    "configurationGroup": "",
+    "skipRootEntity": false
+  },
+  "appConfiguration": {
+    "listReport": {}
+  }
+}

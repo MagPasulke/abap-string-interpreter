@@ -36,10 +36,19 @@ Requirements and notes:
 
 - **abapGit v1.133.0 or later** is required to serialize and publish service bindings.
 - **Local publishing must be allowed in the target client.** Development clients allow it; test, productive and customizing clients refuse it, and the whole pull then fails.
-- **Keep the binding names.** The configuration maintenance object `ZASIS_CONFIG` (`src/config/zasis_config.smbc.json`) references `ZASIS_UI_CONFIG_O4` by name.
+- **Keep the binding names.** The business configuration maintenance objects (`SMBC`) reference the bindings by name:
+
+  | Maintenance object | Service binding |
+  |---|---|
+  | `ZASIS_CONFIG` | `ZASIS_UI_CONFIG_O4` |
+  | `ZASIS_CUSTLOGCATALOG` | `ZASIS_UI_CUSTLOGCATALOG_O4` |
+  | `ZASIS_EVTPRODCATALOG` | `ZASIS_UI_EVTPRODCATALOG_O4` |
+
 - On every pull, abapGit unpublishes each binding first and republishes it because the repository files contain `PUBLISHED=true`.
 
-After the pull, open a binding in ADT to check that it is published and to start the Fiori Elements preview. Maintaining configuration requires `ZASIS_GRL` (see [Authorization](authorization.md#configuration-maintenance)).
+After the pull, open a binding in ADT to check that it is published and to start the Fiori Elements preview.
+
+The configuration and both catalogs are maintained in the SAP standard app F4579 *Custom Business Configurations*; no separate Fiori app is needed. The app must be available in your Fiori Launchpad. Maintenance requires `ZASIS_GRL` (see [Configuration Maintenance](authorization.md#configuration-maintenance) and [Catalog Maintenance](authorization.md#catalog-maintenance)).
 
 ---
 
