@@ -198,6 +198,44 @@ The system needs:
 
 ---
 
+## Mutation Testing
+
+**Command:** `npm run mutation`
+
+Mutation testing checks the ABAP Unit tests themselves. [stryker-abap](https://github.com/tobiashofmann/stryker-abap) puts small bugs (mutants) into the code, e.g. `>` instead of `>=` or a removed statement, and runs the tests against each one:
+
+| Status | Meaning |
+|---|---|
+| Killed | A test fails, the bug is noticed |
+| Survived | Tests run the code, but none of them notices the bug: often a missing case or assertion |
+| NoCoverage | No ABAP Unit test runs the code |
+| CompileError | The mutant is not valid ABAP, it does not count |
+
+The command prints every undetected mutant and a score per file, and writes the full report to `reports/mutation/mutation.html`. It takes about 15 seconds and needs `git` and network access on the first run, which clones the open-abap libraries to `.stryker-abap/`.
+
+```bash
+npm run mutation                    # all classes
+npm run mutation -- --since main    # only methods changed since main, and objects whose tests changed
+npx stryker-abap survivors          # undetected mutants of the last run, with the tests that cover them
+```
+
+**It is a report, not a gate:** there is no threshold, it is not part of `npm test`, and no pull request check runs it. A GitHub Actions workflow runs it weekly, see [CI/CD](cicd.md#mutation-testing-workflow-mutationyml).
+
+**Reading the result:**
+
+- Only ABAP Unit tests run. Code that only the ICF shim tests reach, e.g. `ZASIS_CL_HTTP_HANDLER_CORE`, is listed as NoCoverage.
+- `ZBP_*` classes are missing, because `abap_transpile.json` excludes them.
+- `AUTHORITY-CHECK` always succeeds in open-abap unless a test restricts the authorizations with `CL_AUNIT_AUTHORITY_CHECK`. Without such a test, mutants in the branch for a denied authorization stay undetected.
+- Some mutants do not change the behavior (equivalent mutants), and no test can kill them. A score of 100 % is not a goal.
+- If a class cannot be transpiled, it is left out with only a warning at the start of the output.
+
+**Maintenance:**
+
+- `stryker.config.mjs` has the configuration, `scripts/mutation-libs.ts` the pinned commits of the open-abap libraries. A library added to `abap_transpile.json` needs a commit there, otherwise the run stops with an error.
+- The `@abap/stryker-*` versions are pinned exactly in `package.json`. They in turn need exact versions of `@abaplint/cli`, `@abaplint/runtime` and `@abaplint/transpiler-cli`. Update these packages together and check with `npm ls @abaplint/runtime @abaplint/transpiler-cli` that each is installed only once. Otherwise mutation testing uses a different transpiler than `npm run unit`.
+
+---
+
 ## When to Add or Update Tests
 
 | Change type | Update |
