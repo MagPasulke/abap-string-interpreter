@@ -5,7 +5,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer, setConfig, deleteConfig } from './helpers/icf-server.mjs';
-import { postExecutionTests, getTests, methodTests, errorFormatTests, exportTests, bulkTests } from './scenarios.mjs';
+import { sharedTests } from './scenarios.mjs';
 
 const BASE_URL = 'http://localhost:3040/zasis';
 const RULESET = 'TestRS';
@@ -41,13 +41,7 @@ async function request(method, path, { body, contentType = 'application/json' } 
   return { status: res.status, body: responseBody, headers: Object.fromEntries(res.headers.entries()) };
 }
 
-// Run all shared scenarios
-postExecutionTests(describe, it, assert, request, RULESET);
-getTests(describe, it, assert, request, RULESET);
-exportTests(describe, it, assert, request, RULESET);
-methodTests(describe, it, assert, request, RULESET);
-errorFormatTests(describe, it, assert, request, RULESET);
-bulkTests(describe, it, assert, request, RULESET);
+sharedTests(describe, it, assert, request, RULESET);
 
 describe('Ambiguous RuleSet (ICF shim only: duplicate RULESETID cannot be seeded on SAP)', () => {
   it('returns 500 with ZASIS_MSGS/025 when more than one header matches', async () => {

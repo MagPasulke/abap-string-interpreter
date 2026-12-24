@@ -8,7 +8,7 @@
 import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { getAllSapEnvs, isSapAvailable } from './helpers/sap-client.mjs';
-import { postExecutionTests, getTests, methodTests, bulkTests } from './scenarios.mjs';
+import { sharedTests } from './scenarios.mjs';
 
 before(() => {
   if (!isSapAvailable()) {
@@ -43,14 +43,11 @@ for (const [envName, env] of Object.entries(envs)) {
       } else {
         responseBody = await res.text();
       }
-      return { status: res.status, body: responseBody };
+      return { status: res.status, body: responseBody, headers: Object.fromEntries(res.headers.entries()) };
     });
   }
 
   describe(`[${envName}]`, () => {
-    postExecutionTests(describe, it, assert, makeRequest, ruleSetId);
-    getTests(describe, it, assert, makeRequest, ruleSetId);
-    methodTests(describe, it, assert, makeRequest, ruleSetId);
-    bulkTests(describe, it, assert, makeRequest, ruleSetId);
+    sharedTests(describe, it, assert, makeRequest, ruleSetId);
   });
 }

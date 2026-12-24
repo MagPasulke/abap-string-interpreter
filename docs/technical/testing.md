@@ -129,6 +129,8 @@ npm run icf-server
 
 **What runs:** The same shared scenarios from `scenarios.mjs` are executed against a real running SAP system. A separate auth test file covers 401/403 cases that cannot be replicated in the ICF shim.
 
+Both runners call `sharedTests()` from `scenarios.mjs`, so they always cover the same scenarios. There are two exceptions: authorization runs only on SAP, and scenarios that need a system state `sap-test` cannot or must not create (duplicate RuleSet IDs, changing `BULK_MAX` values) run only in the ICF shim.
+
 **Prerequisites:**
 
 - A SAP system with ZASIS installed and the HTTP service or SICF node active (recommended: `/zasis/api`, see [Installation](installation.md))
@@ -204,9 +206,9 @@ The system needs:
 |---|---|
 | New or modified interpreter logic | ABAP Unit tests |
 | New event producer or custom logic behaviour | ABAP Unit tests (via mocks) |
-| New HTTP route or method | ICF shim tests |
-| Changed request or response JSON structure | ICF shim tests + HTTP/SAP tests |
-| Changed validation logic | ICF shim tests |
+| New HTTP route or method | Shared integration scenarios (ICF shim + HTTP/SAP) |
+| Changed request or response JSON structure | Shared integration scenarios (ICF shim + HTTP/SAP) |
+| Changed validation logic | Shared integration scenarios (ICF shim + HTTP/SAP) |
 | New authorization rule | HTTP/SAP auth tests |
 | Pre-merge confidence check (no SAP) | `npm test` + `npm run icf-test` |
 | Final validation before release | HTTP/SAP tests + ABAP Unit on SAP via ADT |
