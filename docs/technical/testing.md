@@ -132,7 +132,8 @@ npm run icf-server
 **Prerequisites:**
 
 - A SAP system with ZASIS installed and the HTTP service or SICF node active (recommended: `/zasis/api`, see [Installation](installation.md))
-- The RuleSet `MySample` in the target client, with two MATCH rules: `MaterialNo` = `<A7X>([^<]*)` (offset pre 5) and `DeliveryNo` = `<B52H>([^<]*)` (offset pre 6)
+- The RuleSet `MySample` in the target client, with two MATCH rules: `MaterialNo` = `<A7X>([^<]*)` (offset pre 5) and `DeliveryNo` = `<B52H>([^<]*)` (offset pre 6). `npm run sap-seed` creates it, see [Seeding the test RuleSet](#seeding-the-test-ruleset)
+- A bulk item limit of 50: no `BULK_MAX` entry in the configuration (`ZASIS_CONFIG`), or the value `50`. With a higher limit, the scenario "More than 50 items" fails
 - Connection config in `__test/http/http-client.env.json` (gitignored — never committed):
 
   ```json
@@ -140,14 +141,29 @@ npm run icf-server
     "sap": {
       "baseUrl": "https://<host>:<port>/zasis/api",
       "client": "001",
-      "auth_b64": "<base64 of user:password>",
+      "user": "<user>",
+      "password": "<password>",
       "ruleSetId": "MySample"
     }
   }
   ```
 
+  The password is stored in plain text, so use a test user. Existing files with `auth_b64` (Base64 of `user:password`) instead of `user` and `password` still work.
+
   `ruleSetId` is optional (default `MySample`). Additional `sap*` keys run the scenarios against further systems.
 - If the system's TLS certificate is not trusted by Node.js, point `NODE_EXTRA_CA_CERTS` to its CA file, e.g. `NODE_EXTRA_CA_CERTS=/path/to/ca.pem npm run sap-test`
+
+### Seeding the test RuleSet
+
+`npm run sap-seed -- <env>` creates the test RuleSet with the two rules above. `<env>` is a key in `http-client.env.json`, e.g. `sap`. The command writes only to that system; `sap-test` never creates data itself.
+
+The script uses the OData V4 service of `ZASIS_UI_RULESET_O4` on the host from `baseUrl`, with the credentials and `ruleSetId` of the same entry. An existing active RuleSet with that ID is left unchanged, even if its rules differ.
+
+The system needs:
+
+- The service binding `ZASIS_UI_RULESET_O4` published
+- A user with `ZASIS_GRL` for create (`01`) and display (`03`), plus the start authorization for the OData service (see [Authorization](authorization.md))
+- The virus scan for OData V4 uploads configured. The RuleSet has an attachment field, so without this setup even a RuleSet without a file is rejected with "Virus scan profile /IWBEP/V4/ODATA_UPLOAD is not active". Either activate the profile in transaction `VSCANPROFILE` (needs a virus scanner), or, on a test system without a scanner, select *Omit Exceptions for Virus Scan* for V4 in transaction `/IWFND/VIRUS_SCAN` (see SAP note 3027559)
 
 **What only this layer covers:**
 

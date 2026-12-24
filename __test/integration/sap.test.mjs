@@ -13,7 +13,7 @@ import { postExecutionTests, getTests, methodTests, bulkTests } from './scenario
 before(() => {
   if (!isSapAvailable()) {
     throw new Error(
-      'SAP connection not configured. Create __test/http/http-client.env.json with sap.baseUrl, sap.client, sap.auth_b64.'
+      'SAP connection not configured. Create __test/http/http-client.env.json with sap.baseUrl, sap.client, sap.user, sap.password.'
     );
   }
 });
