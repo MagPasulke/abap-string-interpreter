@@ -82,6 +82,14 @@ To maintain configuration entries via `ZASIS_UI_CONFIG` (or F4579 *Custom Busine
 
 Recommended: a dedicated admin role with `ZASIS_RULE = BULK_MAX` (or `*` for all current and future keys) and `ACTVT = 01, 02, 03, 06`. Because `ZASIS_RULE` is shared with RuleSet IDs, `*` also grants these activities on all RuleSets and catalogs; use explicit key values where this must be avoided. Note that `01`/`02`/`06` are checked without `ZASIS_RULE`, so any user with those activities for any RuleSet can also create, change, and delete config entries; they only need display access (`03`) on the key to see the entry.
 
+### Catalog Maintenance
+
+To maintain the Custom Logic Catalog or the Event Producer Catalog in F4579 *Custom Business Configurations*, a user needs `ZASIS_GRL` with the same activities as for configuration maintenance. The DCL checks `ZASIS_RULE` against the class name of the catalog entry; create, change, and delete ignore `ZASIS_RULE` (`DUMMY`).
+
+### Access via F4579
+
+F4579 lists a maintenance object only if the user also has `S_START` for its service binding: `ZASIS_UI_CONFIG_O4`, `ZASIS_UI_CUSTLOGCATALOG_O4`, or `ZASIS_UI_EVTPRODCATALOG_O4`.
+
 ### General
 
 Create authorization profiles in your SAP system that include `ZASIS_GRL` with the appropriate activity codes and RuleSet IDs. Assign these profiles to roles and then to users via the standard SAP role and authorization management tools (transaction `PFCG`).

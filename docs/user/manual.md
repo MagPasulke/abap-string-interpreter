@@ -627,6 +627,8 @@ Custom logic implementations are managed in a dedicated **Custom Logic Catalog**
 - a short description
 - a status
 
+The catalog is maintained in the SAP Fiori app **Custom Business Configurations** (F4579): open the entry **ASIS - Custom Logic Catalog** there.
+
 Available statuses:
 
 | Status | Meaning |
@@ -696,6 +698,8 @@ Each catalog entry contains:
 - a short description
 - a status
 
+The catalog is maintained in the SAP Fiori app **Custom Business Configurations** (F4579): open the entry **ASIS - Event Producer Catalog** there.
+
 Available statuses:
 
 | Status | Meaning |
@@ -724,7 +728,7 @@ Event producers run synchronously within the same HTTP call. Any `zasis_cx_exc` 
 
 ### Registration
 
-First register the implementation in the **Event Producer Catalog** (navigate to the catalog Fiori app, create a new entry with the class name and description, and set status to **Active**). Then, in the RuleSet configuration, select the catalog entry in the **Event Producer** field of the Rule Item.
+First register the implementation in the **Event Producer Catalog** (open **ASIS - Event Producer Catalog** in the **Custom Business Configurations** app, create a new entry with the class name and description, and set status to **Active**). Then, in the RuleSet configuration, select the catalog entry in the **Event Producer** field of the Rule Item.
 
 ---
 
