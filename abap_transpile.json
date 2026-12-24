@@ -2,8 +2,7 @@
   "input_folder": "src",
   "input_filter": [],
   "exclude_filter": [
-    "zbp_",
-    "\\.smbc\\.json$"
+    "zbp_"
   ],
   "output_folder": "output",
   "libs": [
