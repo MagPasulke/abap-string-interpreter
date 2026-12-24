@@ -133,6 +133,7 @@ npm run icf-server
 
 - A SAP system with ZASIS installed and the HTTP service or SICF node active (recommended: `/zasis/api`, see [Installation](installation.md))
 - The RuleSet `MySample` in the target client, with two MATCH rules: `MaterialNo` = `<A7X>([^<]*)` (offset pre 5) and `DeliveryNo` = `<B52H>([^<]*)` (offset pre 6). `npm run sap-seed` creates it, see [Seeding the test RuleSet](#seeding-the-test-ruleset)
+- A bulk item limit of 50: no `BULK_MAX` entry in the configuration (`ZASIS_CONFIG`), or the value `50`. With a higher limit, the scenario "More than 50 items" fails
 - Connection config in `__test/http/http-client.env.json` (gitignored — never committed):
 
   ```json
