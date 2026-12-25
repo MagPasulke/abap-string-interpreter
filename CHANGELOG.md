@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.4.0](https://github.com/MagPasulke/abap-string-interpreter/compare/abap-string-interpreter-v1.3.0...abap-string-interpreter-v1.4.0) (2026-12-25)
+
+
+### Features
+
+* add code coverage report for ABAP sources ([#220](https://github.com/MagPasulke/abap-string-interpreter/issues/220)) ([2af1ba9](https://github.com/MagPasulke/abap-string-interpreter/commit/2af1ba991b416b2ec5c14216dd76df4fcbfa46c8))
+* expose catalogs as business configurations ([#230](https://github.com/MagPasulke/abap-string-interpreter/issues/230)) ([90678da](https://github.com/MagPasulke/abap-string-interpreter/commit/90678daf9c050c9b066248063241fb8158cafe58))
+
+
+### Bug Fixes
+
+* show Event Producer field on RuleSet item UI ([#238](https://github.com/MagPasulke/abap-string-interpreter/issues/238)) ([ef7e80d](https://github.com/MagPasulke/abap-string-interpreter/commit/ef7e80db39aaf85fd6425e716f810993fe2e9a37))
+
+
+### Development & Tooling
+
+* add sap-seed to create the sap-test RuleSet ([#233](https://github.com/MagPasulke/abap-string-interpreter/issues/233)) ([e0cc620](https://github.com/MagPasulke/abap-string-interpreter/commit/e0cc6201d63774689d26ef8ddce135fa46502819))
+* **deps:** bump actions/setup-node from 7.1.0 to 7.2.0 in the github-actions group ([#223](https://github.com/MagPasulke/abap-string-interpreter/issues/223)) ([6431c4c](https://github.com/MagPasulke/abap-string-interpreter/commit/6431c4c1c8cee66a347fd548ad9f29fd46b1ebba))
+* **deps:** bump cross-spawn from 7.0.6 to 7.1.2 in the npm_and_yarn group across 1 directory ([#226](https://github.com/MagPasulke/abap-string-interpreter/issues/226)) ([1589550](https://github.com/MagPasulke/abap-string-interpreter/commit/1589550b082af6f9f241eaf6d877966695fade8e))
+* **deps:** bump googleapis/release-please-action from 5.0.0 to 5.0.1 in the github-actions group ([#228](https://github.com/MagPasulke/abap-string-interpreter/issues/228)) ([600cb83](https://github.com/MagPasulke/abap-string-interpreter/commit/600cb83e763a9b3fb05a5325fb82b7f7bda95228))
+* remove SAP CI integration ([#227](https://github.com/MagPasulke/abap-string-interpreter/issues/227)) ([8078286](https://github.com/MagPasulke/abap-string-interpreter/commit/80782864c23d729505c99515ce37c0284dced759))
+* remove SMBC transpile exclude ([#229](https://github.com/MagPasulke/abap-string-interpreter/issues/229)) ([b0401e9](https://github.com/MagPasulke/abap-string-interpreter/commit/b0401e981e837d1c85e8c884e1858cb9f0a2d12e))
+* run all shared scenarios against SAP ([#234](https://github.com/MagPasulke/abap-string-interpreter/issues/234)) ([f56583e](https://github.com/MagPasulke/abap-string-interpreter/commit/f56583e6cecadd932c24039057bc6c0817598655))
+
 ## [1.3.0](https://github.com/MagPasulke/abap-string-interpreter/compare/abap-string-interpreter-v1.2.0...abap-string-interpreter-v1.3.0) (2026-12-04)
 
 
