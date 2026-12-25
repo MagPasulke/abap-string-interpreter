@@ -1,0 +1,46 @@
+name: mutation
+
+on:
+  schedule:
+    # Mondays, not on the full hour: GitHub delays scheduled runs at busy times
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        # stryker.config.mjs imports scripts/mutation-libs.ts with Node's built-in type stripping
+        node-version: lts/*
+    - run: npm ci
+    # a report, not a gate: surviving mutants do not fail the run
+    - name: Run mutation tests
+      # "bash" sets pipefail, so that tee does not hide a failed run
+      shell: bash
+      run: npm run mutation | tee mutation.log
+    - name: Write job summary
+      run: |
+        {
+          echo "## Mutation score of the ABAP Unit tests per ABAP file"
+          echo
+          echo "Commit \`${GITHUB_SHA}\`. The artifact \`mutation-report\` has every mutant in detail (open \`mutation.html\`)."
+          echo
+          echo '```'
+          grep -E '^(File |All files |src/.*\|)' mutation.log
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: mutation-report
+        path: reports/mutation/
+        if-no-files-found: error

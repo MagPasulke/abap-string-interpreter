@@ -13,11 +13,14 @@
     "sap-test": "node --test __test/integration/sap.test.mjs",
     "sap-seed": "node __test/integration/sap-seed.mjs",
     "sap-auth-test": "node --test __test/integration/sap-auth.test.mjs",
-    "coverage": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/coverage-report.ts"
+    "coverage": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/coverage-report.ts",
+    "mutation": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON node_modules/@abap/stryker-cli/dist/bin.js run"
   },
   "author": "Philipp Doelker",
   "license": "MIT",
   "devDependencies": {
+    "@abap/stryker-cli": "0.1.1",
+    "@abap/stryker-config": "0.1.1",
     "@abaplint/cli": "^2.120.127",
     "@abaplint/database-sqlite": "^2.14.35",
     "@abaplint/runtime": "^2.14.41",

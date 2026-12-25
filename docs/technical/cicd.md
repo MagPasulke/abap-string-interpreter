@@ -21,6 +21,16 @@ The CI workflow intentionally does not connect to a SAP system. Off-stack testin
 
 ---
 
+## Mutation Testing Workflow (`mutation.yml`)
+
+**Trigger:** Weekly (Monday morning, UTC), or manually via `workflow_dispatch`.
+
+**What it does:** Runs `npm run mutation` on `main` (or on the branch selected for a manual run), writes the score per file to the job summary and uploads the full report as the artifact `mutation-report`.
+
+**Purpose:** A report to find weak ABAP Unit tests. Surviving mutants do not fail the run, and no pull request waits for it. See [Testing](testing.md#mutation-testing) for how to read the report.
+
+---
+
 ## Release Workflow (`release-please.yml`)
 
 **Trigger:** Every push to `main`.
