@@ -80,6 +80,11 @@ CLASS ltcl_validator DEFINITION FOR TESTING
     METHODS test_bulk_id_blank_raises FOR TESTING.
     METHODS test_bulk_id_first_offender FOR TESTING.
 
+    METHODS test_short_route_named_bulk FOR TESTING RAISING zasis_cx_exc.
+    METHODS test_short_bulk_route FOR TESTING RAISING zasis_cx_exc.
+    METHODS test_export_route FOR TESTING RAISING zasis_cx_exc.
+    METHODS test_empty_last_segment_raises FOR TESTING.
+
     METHODS assert_raises_bulk_count
       IMPORTING
         item_count TYPE i
@@ -343,6 +348,93 @@ CLASS ltcl_validator IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals(
       act = exc->item_id
       exp = `b` ).
+  ENDMETHOD.
+
+  METHOD test_short_route_named_bulk.
+    mock->mock_path = '/ruleSetExecution/bulk'.
+
+    DATA(id) = cut->extract_ruleset_id( ).
+
+    cl_abap_unit_assert=>assert_equals( act = id
+                                        exp = 'bulk' ).
+    cl_abap_unit_assert=>assert_false( cut->is_bulk ).
+  ENDMETHOD.
+
+  METHOD test_short_bulk_route.
+    mock->mock_path = '/ruleSetExecution/MyRuleSet/bulk'.
+
+    DATA(id) = cut->extract_ruleset_id( ).
+
+    cl_abap_unit_assert=>assert_equals( act = id
+                                        exp = 'MyRuleSet' ).
+    cl_abap_unit_assert=>assert_true( cut->is_bulk ).
+    cl_abap_unit_assert=>assert_equals( act = cut->path_elements
+                                        exp = VALUE string_table( ( `ruleSetExecution` ) ( `MyRuleSet` ) ) ).
+  ENDMETHOD.
+
+  METHOD test_export_route.
+    mock->mock_path = '/ruleSetExport/MyRuleSet'.
+
+    cl_abap_unit_assert=>assert_equals( act = cut->extract_ruleset_id( )
+                                        exp = 'MyRuleSet' ).
+  ENDMETHOD.
+
+  METHOD test_empty_last_segment_raises.
+    " SPLIT drops only the last empty segment, so two trailing slashes leave an empty RuleSet ID
+    mock->mock_path = '/ruleSetExecution//'.
+
+    TRY.
+        cut->extract_ruleset_id( ).
+        cl_abap_unit_assert=>fail( msg = 'Expected exception' ).
+      CATCH zasis_cx_exc INTO DATA(exc).
+        cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key-msgno
+                                            exp = '005' ).
+    ENDTRY.
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+" Without an injected double the validator reads the limit through zasis_cl_config
+CLASS ltcl_default_config DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    CLASS-DATA sql_environment TYPE REF TO if_osql_test_environment.
+
+    CLASS-METHODS class_setup.
+    CLASS-METHODS class_teardown.
+    METHODS setup.
+
+    METHODS uses_default_config FOR TESTING.
+ENDCLASS.
+
+
+CLASS ltcl_default_config IMPLEMENTATION.
+
+  METHOD class_setup.
+    sql_environment = cl_osql_test_environment=>create( VALUE #( ( 'ZASIS_CONFIG' ) ) ).
+  ENDMETHOD.
+
+  METHOD class_teardown.
+    sql_environment->destroy( ).
+  ENDMETHOD.
+
+  METHOD setup.
+    sql_environment->clear_doubles( ).
+  ENDMETHOD.
+
+  METHOD uses_default_config.
+    DATA(cut) = NEW zasis_cl_http_requ_validator( request = NEW ltcl_mock_request( ) ).
+
+    TRY.
+        cut->validate_bulk_item_count( zasis_constants=>bulk-max_items + 1 ).
+        cl_abap_unit_assert=>fail( msg = 'Expected exception' ).
+      CATCH zasis_cx_exc INTO DATA(exc).
+        cl_abap_unit_assert=>assert_equals( act = exc->max_items
+                                            exp = zasis_constants=>bulk-max_items ).
+    ENDTRY.
   ENDMETHOD.
 
 ENDCLASS.

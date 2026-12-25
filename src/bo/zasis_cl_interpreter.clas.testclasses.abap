@@ -152,7 +152,10 @@ CLASS ltcl_zasis_cl_interpreter DEFINITION FOR TESTING
       test_cl_resolver_classname FOR TESTING,
       test_empty_string_raises_exc FOR TESTING,
       test_ctx_returned_in_output FOR TESTING,
-      test_empty_ctx_returned FOR TESTING.
+      test_empty_ctx_returned FOR TESTING,
+      no_match_after_match FOR TESTING RAISING zasis_cx_exc zasis_cx_no_auth,
+      rule_with_blanks_is_trimmed FOR TESTING RAISING zasis_cx_exc zasis_cx_no_auth,
+      unbound_producer_is_skipped FOR TESTING RAISING zasis_cx_exc zasis_cx_no_auth.
 ENDCLASS.
 
 CLASS ltcl_zasis_cl_interpreter IMPLEMENTATION.
@@ -1451,6 +1454,134 @@ CLASS ltcl_zasis_cl_interpreter IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals(
       act = result-results[ 1 ]-interpretationresult
       exp = |Value1| ).
+  ENDMETHOD.
+
+  METHOD no_match_after_match.
+    DATA(ruleset) = NEW zasis_cl_ruleset(
+      header = VALUE #( rulesetuuid = '9808AFDDDA' rulesetid = 'UnitTest' )
+      items  = VALUE #(
+        ( interpretationitm = 1 intpretationtarget = 'Found' interpretationrule = '<A>[^<]*' interpretation_type = 1 )
+        ( interpretationitm = 2 intpretationtarget = 'Missing' interpretationrule = '<B>[^<]*' interpretation_type = 1 ) ) ).
+    DATA(cut) = NEW zasis_cl_interpreter( auth_checker = auth_mock ).
+
+    DATA(output) = cut->execute( string_to_be_interpreted = |<A>Value1|
+                                 ruleset                  = ruleset ).
+
+    cl_abap_unit_assert=>assert_equals( act = output-results[ 2 ]-targetfield
+                                        exp = 'Missing' ).
+    cl_abap_unit_assert=>assert_equals( act = output-results[ 2 ]-interpretationresult
+                                        exp = |no match| ).
+  ENDMETHOD.
+
+  METHOD rule_with_blanks_is_trimmed.
+    DATA(ruleset) = NEW zasis_cl_ruleset(
+      header = VALUE #( rulesetuuid = '9808AFDDDA' rulesetid = 'UnitTest' )
+      items  = VALUE #( ( intpretationtarget = 'Field1' interpretationrule = '  <A>[^<]*' interpretation_type = 1 ) ) ).
+    DATA(cut) = NEW zasis_cl_interpreter( auth_checker = auth_mock ).
+
+    DATA(output) = cut->execute( string_to_be_interpreted = |<A>Value1|
+                                 ruleset                  = ruleset ).
+
+    cl_abap_unit_assert=>assert_equals( act = output-results[ 1 ]-interpretationresult
+                                        exp = |<A>Value1| ).
+  ENDMETHOD.
+
+  METHOD unbound_producer_is_skipped.
+    CLEAR ev_resolver_mock->mock_producer.
+    DATA(ruleset) = NEW zasis_cl_ruleset(
+      header = VALUE #( rulesetuuid = '9808AFDDDA' rulesetid = 'UnitTest' )
+      items  = VALUE #( ( intpretationtarget = 'Field1' interpretationrule = '<A>[^<]*' interpretation_type = 1
+                          event_producer = 'SOME_CLASS' ) ) ).
+    DATA(cut) = NEW zasis_cl_interpreter( auth_checker            = auth_mock
+                                          event_producer_resolver = ev_resolver_mock ).
+
+    DATA(output) = cut->execute( string_to_be_interpreted = |<A>Value1|
+                                 ruleset                  = ruleset ).
+
+    cl_abap_unit_assert=>assert_equals( act = output-results[ 1 ]-interpretationresult
+                                        exp = |<A>Value1| ).
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+" Without injected doubles the interpreter uses the real authorization check and catalog resolvers
+CLASS ltcl_default_dependencies DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    CLASS-DATA sql_environment TYPE REF TO if_osql_test_environment.
+
+    CLASS-METHODS class_setup.
+    CLASS-METHODS class_teardown.
+    METHODS setup.
+
+    METHODS uses_default_auth_checker FOR TESTING RAISING zasis_cx_exc.
+    METHODS uses_default_ev_resolver FOR TESTING RAISING zasis_cx_exc zasis_cx_no_auth.
+    METHODS uses_default_cl_resolver FOR TESTING RAISING zasis_cx_exc zasis_cx_no_auth.
+ENDCLASS.
+
+
+CLASS ltcl_default_dependencies IMPLEMENTATION.
+
+  METHOD class_setup.
+    sql_environment = cl_osql_test_environment=>create( VALUE #( ( 'ZASIS_CUSTLOGCAT' )
+                                                                 ( 'ZASIS_EVTPRODCAT' ) ) ).
+  ENDMETHOD.
+
+  METHOD class_teardown.
+    sql_environment->destroy( ).
+  ENDMETHOD.
+
+  METHOD setup.
+    sql_environment->clear_doubles( ).
+  ENDMETHOD.
+
+  METHOD uses_default_auth_checker.
+    DATA(ruleset) = NEW zasis_cl_ruleset(
+      header = VALUE #( rulesetuuid = '9808AFDDDA' rulesetid = 'UnitTest' )
+      items  = VALUE #( ( intpretationtarget = 'Field1' interpretationrule = '<A>[^<]*' interpretation_type = 1 ) ) ).
+    DATA(cut) = NEW zasis_cl_interpreter( ).
+
+    TRY.
+        DATA(output) = cut->execute( string_to_be_interpreted = |<A>Value1|
+                                     ruleset                  = ruleset ).
+        cl_abap_unit_assert=>assert_equals( act = output-results[ 1 ]-interpretationresult
+                                            exp = |<A>Value1| ).
+      CATCH zasis_cx_no_auth ##NO_HANDLER.
+        " also valid: the outcome depends on the authorizations of the test user
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD uses_default_ev_resolver.
+    DATA(ruleset) = NEW zasis_cl_ruleset(
+      header = VALUE #( rulesetuuid = '9808AFDDDA' rulesetid = 'UnitTest' )
+      items  = VALUE #( ( intpretationtarget = 'Field1' interpretationrule = '<A>[^<]*' interpretation_type = 1
+                          event_producer = 'ZCL_NOT_IN_CATALOG' ) ) ).
+    DATA(cut) = NEW zasis_cl_interpreter( auth_checker = NEW ltcl_auth_checker_mock( ) ).
+
+    DATA(output) = cut->execute( string_to_be_interpreted = |<A>Value1|
+                                 ruleset                  = ruleset ).
+
+    cl_abap_unit_assert=>assert_equals( act = output-results[ 1 ]-interpretationresult
+                                        exp = |<A>Value1| ).
+  ENDMETHOD.
+
+  METHOD uses_default_cl_resolver.
+    DATA(ruleset) = NEW zasis_cl_ruleset(
+      header = VALUE #( rulesetuuid = '9808AFDDDA' rulesetid = 'UnitTest' )
+      items  = VALUE #( ( intpretationtarget = 'Field1' custom_logic = 'ZCL_NOT_IN_CATALOG' ) ) ).
+    DATA(cut) = NEW zasis_cl_interpreter( auth_checker = NEW ltcl_auth_checker_mock( ) ).
+
+    TRY.
+        cut->execute( string_to_be_interpreted = |<A>Value1|
+                      ruleset                  = ruleset ).
+        cl_abap_unit_assert=>fail( msg = 'Expected zasis_cx_exc for unregistered custom logic' ).
+      CATCH zasis_cx_exc INTO DATA(exc).
+        cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key
+                                            exp = zasis_cx_exc=>class_not_exist ).
+    ENDTRY.
   ENDMETHOD.
 
 ENDCLASS.
