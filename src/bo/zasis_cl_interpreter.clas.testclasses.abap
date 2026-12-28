@@ -1467,6 +1467,8 @@ CLASS ltcl_zasis_cl_interpreter IMPLEMENTATION.
     DATA(output) = cut->execute( string_to_be_interpreted = |<A>Value1|
                                  ruleset                  = ruleset ).
 
+    cl_abap_unit_assert=>assert_equals( act = output-results[ 1 ]-interpretationresult
+                                        exp = |<A>Value1| ).
     cl_abap_unit_assert=>assert_equals( act = output-results[ 2 ]-targetfield
                                         exp = 'Missing' ).
     cl_abap_unit_assert=>assert_equals( act = output-results[ 2 ]-interpretationresult
@@ -1505,7 +1507,6 @@ CLASS ltcl_zasis_cl_interpreter IMPLEMENTATION.
 ENDCLASS.
 
 
-" Without injected doubles the interpreter uses the real authorization check and catalog resolvers
 CLASS ltcl_default_dependencies DEFINITION FINAL FOR TESTING
   DURATION SHORT
   RISK LEVEL HARMLESS.
@@ -1517,9 +1518,13 @@ CLASS ltcl_default_dependencies DEFINITION FINAL FOR TESTING
     CLASS-METHODS class_teardown.
     METHODS setup.
 
-    METHODS uses_default_auth_checker FOR TESTING RAISING zasis_cx_exc.
+    METHODS teardown.
+    METHODS uses_default_auth_checker FOR TESTING RAISING cx_static_check.
     METHODS uses_default_ev_resolver FOR TESTING RAISING zasis_cx_exc zasis_cx_no_auth.
     METHODS uses_default_cl_resolver FOR TESTING RAISING zasis_cx_exc zasis_cx_no_auth.
+    METHODS missing_producer_raises FOR TESTING.
+    METHODS deprecated_producer_raises FOR TESTING.
+    METHODS deprecated_logic_raises FOR TESTING.
 ENDCLASS.
 
 
@@ -1538,19 +1543,36 @@ CLASS ltcl_default_dependencies IMPLEMENTATION.
     sql_environment->clear_doubles( ).
   ENDMETHOD.
 
+  METHOD teardown.
+    cl_aunit_authority_check=>get_controller( )->reset( ).
+  ENDMETHOD.
+
   METHOD uses_default_auth_checker.
+    DATA(role) = VALUE cl_aunit_auth_check_types_def=>role_auth_objects(
+      ( object = 'ZASIS_GRL' authorizations = VALUE #( ( VALUE #(
+        ( fieldname = 'ACTVT' fieldvalues = VALUE #( ( lower_value = '16' ) ) )
+        ( fieldname = 'ZASIS_RULE' fieldvalues = VALUE #( ( lower_value = 'UnitTest' ) ) ) ) ) ) ) ).
+    cl_aunit_authority_check=>get_controller( )->restrict_authorizations_to(
+      cl_aunit_authority_check=>create_auth_object_set( VALUE #( ( role_authorizations = role ) ) ) ).
+
     DATA(ruleset) = NEW zasis_cl_ruleset(
       header = VALUE #( rulesetuuid = '9808AFDDDA' rulesetid = 'UnitTest' )
       items  = VALUE #( ( intpretationtarget = 'Field1' interpretationrule = '<A>[^<]*' interpretation_type = 1 ) ) ).
     DATA(cut) = NEW zasis_cl_interpreter( ).
 
+    DATA(output) = cut->execute( string_to_be_interpreted = |<A>Value1|
+                                 ruleset                  = ruleset ).
+    cl_abap_unit_assert=>assert_equals( act = output-results[ 1 ]-interpretationresult
+                                        exp = |<A>Value1| ).
+
+    DATA(denied) = NEW zasis_cl_ruleset( header = VALUE #( rulesetid = 'DENIED' )
+                                         items  = ruleset->items ).
     TRY.
-        DATA(output) = cut->execute( string_to_be_interpreted = |<A>Value1|
-                                     ruleset                  = ruleset ).
-        cl_abap_unit_assert=>assert_equals( act = output-results[ 1 ]-interpretationresult
-                                            exp = |<A>Value1| ).
-      CATCH zasis_cx_no_auth ##NO_HANDLER.
-        " also valid: the outcome depends on the authorizations of the test user
+        cut->execute( string_to_be_interpreted = |<A>Value1|
+                      ruleset                  = denied ).
+        cl_abap_unit_assert=>fail( msg = 'Execution must be restricted to the authorized RuleSet' ).
+      CATCH zasis_cx_no_auth.
+        RETURN.
     ENDTRY.
   ENDMETHOD.
 
@@ -1566,6 +1588,45 @@ CLASS ltcl_default_dependencies IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( act = output-results[ 1 ]-interpretationresult
                                         exp = |<A>Value1| ).
+  ENDMETHOD.
+
+  METHOD missing_producer_raises.
+    DATA(resolver) = NEW zasis_cl_ev_producer_resolver( ).
+    TRY.
+        resolver->zasis_if_ev_producer_resolver~resolve( 'ZCL_NOT_IN_CATALOG' ).
+        cl_abap_unit_assert=>fail( msg = 'Expected an unregistered producer to be rejected' ).
+      CATCH zasis_cx_exc INTO DATA(exc).
+        cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key
+                                            exp = zasis_cx_exc=>class_not_exist ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD deprecated_producer_raises.
+    DATA entries TYPE STANDARD TABLE OF zasis_evtprodcat WITH EMPTY KEY.
+    entries = VALUE #( ( class_name = 'ZCL_OLD_PRODUCER' status = zasis_constants=>enhcat_status-deprecated ) ).
+    sql_environment->insert_test_data( entries ).
+    DATA(resolver) = NEW zasis_cl_ev_producer_resolver( ).
+    TRY.
+        resolver->zasis_if_ev_producer_resolver~resolve( 'ZCL_OLD_PRODUCER' ).
+        cl_abap_unit_assert=>fail( msg = 'Expected a deprecated producer to be rejected' ).
+      CATCH zasis_cx_exc INTO DATA(exc).
+        cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key
+                                            exp = zasis_cx_exc=>error_custom_log_processing ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD deprecated_logic_raises.
+    DATA entries TYPE STANDARD TABLE OF zasis_custlogcat WITH EMPTY KEY.
+    entries = VALUE #( ( class_name = 'ZCL_OLD_LOGIC' status = zasis_constants=>enhcat_status-deprecated ) ).
+    sql_environment->insert_test_data( entries ).
+    DATA(resolver) = NEW zasis_cl_customlogic_resolver( ).
+    TRY.
+        resolver->zasis_if_customlogic_resolver~resolve( 'ZCL_OLD_LOGIC' ).
+        cl_abap_unit_assert=>fail( msg = 'Expected deprecated custom logic to be rejected' ).
+      CATCH zasis_cx_exc INTO DATA(exc).
+        cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key
+                                            exp = zasis_cx_exc=>error_custom_log_processing ).
+    ENDTRY.
   ENDMETHOD.
 
   METHOD uses_default_cl_resolver.

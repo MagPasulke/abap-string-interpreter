@@ -387,8 +387,8 @@ CLASS ltcl_validator IMPLEMENTATION.
         cut->extract_ruleset_id( ).
         cl_abap_unit_assert=>fail( msg = 'Expected exception' ).
       CATCH zasis_cx_exc INTO DATA(exc).
-        cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key-msgno
-                                            exp = '005' ).
+        cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key
+                                            exp = zasis_cx_exc=>invalid_api_route ).
     ENDTRY.
   ENDMETHOD.
 
@@ -426,14 +426,19 @@ CLASS ltcl_default_config IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD uses_default_config.
+    DATA rows TYPE STANDARD TABLE OF zasis_config WITH EMPTY KEY.
+    rows = VALUE #( ( config_key = 'BULK_MAX' config_value = '7' ) ).
+    sql_environment->insert_test_data( rows ).
     DATA(cut) = NEW zasis_cl_http_requ_validator( request = NEW ltcl_mock_request( ) ).
 
     TRY.
-        cut->validate_bulk_item_count( zasis_constants=>bulk-max_items + 1 ).
+        cut->validate_bulk_item_count( 8 ).
         cl_abap_unit_assert=>fail( msg = 'Expected exception' ).
       CATCH zasis_cx_exc INTO DATA(exc).
+        cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key
+                                            exp = zasis_cx_exc=>bulk_too_many_items ).
         cl_abap_unit_assert=>assert_equals( act = exc->max_items
-                                            exp = zasis_constants=>bulk-max_items ).
+                                            exp = 7 ).
     ENDTRY.
   ENDMETHOD.
 
