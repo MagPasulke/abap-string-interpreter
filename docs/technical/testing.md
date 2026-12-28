@@ -223,13 +223,30 @@ npx stryker-abap survivors          # undetected mutants of the last run, with t
 
 **Reading the result:**
 
-- Only ABAP Unit tests run. Code that only the ICF shim tests reach, e.g. `ZASIS_CL_HTTP_HANDLER_CORE`, is listed as NoCoverage.
+- `npm run mutation` runs only ABAP Unit. Code reached only by the ICF shim, e.g. `ZASIS_CL_HTTP_HANDLER_CORE`, is listed as NoCoverage in that report.
 - `ZBP_*` classes are missing, because `abap_transpile.json` excludes them.
 - `AUTHORITY-CHECK` always succeeds in open-abap unless a test restricts the authorizations with `CL_AUNIT_AUTHORITY_CHECK`. Without such a test, mutants in the branch for a denied authorization stay undetected.
 - Some mutants do not change the behavior (equivalent mutants), and no test can kill them. A score of 100 % is not a goal.
 - If a class cannot be transpiled, it is left out with only a warning at the start of the output.
 
-**Maintenance:**
+### Local combined Unit and ICF report
+
+```bash
+npm ci
+npm run mutation:icf
+node --test scripts/mutation-results.test.mjs  # aggregation and failure checks
+node --test scripts/mutation-report.test.mjs   # verify generated reports and an ICF-only kill
+```
+
+Use Node.js 26. Run one mutation command at a time per checkout: the commands share `.stryker-abap/` and `reports/mutation/`. The combined command first regenerates the full Unit report. It leaves `mutation.html` and `mutation.json` as Unit-only results and writes `reports/mutation/combined.json` locally. No SAP connection or separate `npm run unit` build is needed.
+
+The ICF baseline runs the existing shim scenarios with every original ABAP branch enabled. The runner checks the Unit suite, ABAP source locations, loaded mutation IDs and HTTP class coverage. It then switches one mapped guard at a time for mutants reached by ICF that Unit did not kill. Up to four fresh Node processes run concurrently, each with its own runtime, in-memory database and OS-assigned port.
+
+`summary` counts outcomes by suite and overall. Each `mutants` entry has the original ABAP `file` and `location`, a shared `id`, `unit` and `icf` outcomes, and one combined `status`. `NotRun` means Unit already killed a covered mutant or compilation failed. ICF kills include failing test names. A kill by either suite wins; otherwise a reached mutant survives and an unreached one has `NoCoverage`. Count `CompileError` separately.
+
+An invalid baseline stops the command before writing a combined report. Check `complete` before using results: a timeout (20 seconds per ICF process), incomplete run or unexpected error makes the command exit nonzero. Inspect `error` on affected rows. The runner depends on the pinned stryker-abap guard format. When intentionally changing test inventory, update the expected Unit class counts and ICF test/suite counts in `scripts/mutation-results.mjs` and its tests.
+
+### Maintenance
 
 - `stryker.config.mjs` has the configuration, `scripts/mutation-libs.ts` the pinned commits of the open-abap libraries. A library added to `abap_transpile.json` needs a commit there, otherwise the run stops with an error.
 - The `@abap/stryker-*` versions are pinned exactly in `package.json`. They in turn need exact versions of `@abaplint/cli`, `@abaplint/runtime` and `@abaplint/transpiler-cli`. Update these packages together and check with `npm ls @abaplint/runtime @abaplint/transpiler-cli` that each is installed only once. Otherwise mutation testing uses a different transpiler than `npm run unit`.

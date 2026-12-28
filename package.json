@@ -14,7 +14,8 @@
     "sap-seed": "node __test/integration/sap-seed.mjs",
     "sap-auth-test": "node --test __test/integration/sap-auth.test.mjs",
     "coverage": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/coverage-report.ts",
-    "mutation": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON node_modules/@abap/stryker-cli/dist/bin.js run"
+    "mutation": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON node_modules/@abap/stryker-cli/dist/bin.js run",
+    "mutation:icf": "node -e \"require('fs').rmSync('reports/mutation/combined.json',{force:true})\" && npm run mutation && node scripts/mutation-icf.mjs"
   },
   "author": "Philipp Doelker",
   "license": "MIT",
