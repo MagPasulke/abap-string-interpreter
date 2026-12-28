@@ -1507,12 +1507,36 @@ CLASS ltcl_zasis_cl_interpreter IMPLEMENTATION.
 ENDCLASS.
 
 
+CLASS ltcl_extension_factory_mock DEFINITION FINAL FOR TESTING.
+  PUBLIC SECTION.
+    INTERFACES zasis_if_extension_factory.
+    DATA customlogic TYPE REF TO zasis_if_customlogic.
+    DATA producer TYPE REF TO zasis_if_event_producer.
+    DATA received_class_name TYPE string.
+ENDCLASS.
+
+CLASS ltcl_extension_factory_mock IMPLEMENTATION.
+  METHOD zasis_if_extension_factory~create_customlogic.
+    received_class_name = class_name.
+    result = customlogic.
+  ENDMETHOD.
+
+  METHOD zasis_if_extension_factory~create_event_producer.
+    received_class_name = class_name.
+    result = producer.
+  ENDMETHOD.
+ENDCLASS.
+
+
 CLASS ltcl_default_dependencies DEFINITION FINAL FOR TESTING
   DURATION SHORT
   RISK LEVEL HARMLESS.
 
   PRIVATE SECTION.
     CLASS-DATA sql_environment TYPE REF TO if_osql_test_environment.
+    DATA factory TYPE REF TO ltcl_extension_factory_mock.
+    DATA logic_resolver TYPE REF TO zasis_if_customlogic_resolver.
+    DATA producer_resolver TYPE REF TO zasis_if_ev_producer_resolver.
 
     CLASS-METHODS class_setup.
     CLASS-METHODS class_teardown.
@@ -1523,6 +1547,9 @@ CLASS ltcl_default_dependencies DEFINITION FINAL FOR TESTING
     METHODS uses_default_ev_resolver FOR TESTING RAISING zasis_cx_exc zasis_cx_no_auth.
     METHODS uses_default_cl_resolver FOR TESTING RAISING zasis_cx_exc zasis_cx_no_auth.
     METHODS missing_producer_raises FOR TESTING.
+    METHODS missing_logic_raises FOR TESTING.
+    METHODS active_logic_is_resolved FOR TESTING RAISING zasis_cx_exc.
+    METHODS active_producer_is_resolved FOR TESTING RAISING zasis_cx_exc.
     METHODS deprecated_producer_raises FOR TESTING.
     METHODS deprecated_logic_raises FOR TESTING.
 ENDCLASS.
@@ -1541,6 +1568,9 @@ CLASS ltcl_default_dependencies IMPLEMENTATION.
 
   METHOD setup.
     sql_environment->clear_doubles( ).
+    factory = NEW #( ).
+    logic_resolver = NEW zasis_cl_customlogic_resolver( factory ).
+    producer_resolver = NEW zasis_cl_ev_producer_resolver( factory ).
   ENDMETHOD.
 
   METHOD teardown.
@@ -1590,14 +1620,51 @@ CLASS ltcl_default_dependencies IMPLEMENTATION.
                                         exp = |<A>Value1| ).
   ENDMETHOD.
 
-  METHOD missing_producer_raises.
-    DATA(resolver) = NEW zasis_cl_ev_producer_resolver( ).
+  METHOD active_logic_is_resolved.
+    DATA entries TYPE STANDARD TABLE OF zasis_custlogcat WITH EMPTY KEY.
+    entries = VALUE #( ( class_name = 'ZCL_TEST_LOGIC' status = zasis_constants=>enhcat_status-active ) ).
+    sql_environment->insert_test_data( entries ).
+    factory->customlogic = NEW ltcl_customlogic_mock( ).
+
+    DATA(result) = logic_resolver->resolve( 'ZCL_TEST_LOGIC' ).
+
+    cl_abap_unit_assert=>assert_equals( act = factory->received_class_name
+                                        exp = 'ZCL_TEST_LOGIC' ).
+    cl_abap_unit_assert=>assert_true( xsdbool( result = factory->customlogic ) ).
+  ENDMETHOD.
+
+  METHOD active_producer_is_resolved.
+    DATA entries TYPE STANDARD TABLE OF zasis_evtprodcat WITH EMPTY KEY.
+    entries = VALUE #( ( class_name = 'ZCL_TEST_PRODUCER' status = zasis_constants=>enhcat_status-active ) ).
+    sql_environment->insert_test_data( entries ).
+    factory->producer = NEW ltcl_event_producer_mock( ).
+
+    DATA(result) = producer_resolver->resolve( 'ZCL_TEST_PRODUCER' ).
+
+    cl_abap_unit_assert=>assert_equals( act = factory->received_class_name
+                                        exp = 'ZCL_TEST_PRODUCER' ).
+    cl_abap_unit_assert=>assert_true( xsdbool( result = factory->producer ) ).
+  ENDMETHOD.
+
+  METHOD missing_logic_raises.
     TRY.
-        resolver->zasis_if_ev_producer_resolver~resolve( 'ZCL_NOT_IN_CATALOG' ).
+        logic_resolver->resolve( 'ZCL_NOT_IN_CATALOG' ).
+        cl_abap_unit_assert=>fail( msg = 'Expected unregistered custom logic to be rejected' ).
+      CATCH zasis_cx_exc INTO DATA(exc).
+        cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key
+                                            exp = zasis_cx_exc=>class_not_exist ).
+        cl_abap_unit_assert=>assert_initial( factory->received_class_name ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD missing_producer_raises.
+    TRY.
+        producer_resolver->resolve( 'ZCL_NOT_IN_CATALOG' ).
         cl_abap_unit_assert=>fail( msg = 'Expected an unregistered producer to be rejected' ).
       CATCH zasis_cx_exc INTO DATA(exc).
         cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key
                                             exp = zasis_cx_exc=>class_not_exist ).
+        cl_abap_unit_assert=>assert_initial( factory->received_class_name ).
     ENDTRY.
   ENDMETHOD.
 
@@ -1605,13 +1672,13 @@ CLASS ltcl_default_dependencies IMPLEMENTATION.
     DATA entries TYPE STANDARD TABLE OF zasis_evtprodcat WITH EMPTY KEY.
     entries = VALUE #( ( class_name = 'ZCL_OLD_PRODUCER' status = zasis_constants=>enhcat_status-deprecated ) ).
     sql_environment->insert_test_data( entries ).
-    DATA(resolver) = NEW zasis_cl_ev_producer_resolver( ).
     TRY.
-        resolver->zasis_if_ev_producer_resolver~resolve( 'ZCL_OLD_PRODUCER' ).
+        producer_resolver->resolve( 'ZCL_OLD_PRODUCER' ).
         cl_abap_unit_assert=>fail( msg = 'Expected a deprecated producer to be rejected' ).
       CATCH zasis_cx_exc INTO DATA(exc).
         cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key
                                             exp = zasis_cx_exc=>error_custom_log_processing ).
+        cl_abap_unit_assert=>assert_initial( factory->received_class_name ).
     ENDTRY.
   ENDMETHOD.
 
@@ -1619,13 +1686,13 @@ CLASS ltcl_default_dependencies IMPLEMENTATION.
     DATA entries TYPE STANDARD TABLE OF zasis_custlogcat WITH EMPTY KEY.
     entries = VALUE #( ( class_name = 'ZCL_OLD_LOGIC' status = zasis_constants=>enhcat_status-deprecated ) ).
     sql_environment->insert_test_data( entries ).
-    DATA(resolver) = NEW zasis_cl_customlogic_resolver( ).
     TRY.
-        resolver->zasis_if_customlogic_resolver~resolve( 'ZCL_OLD_LOGIC' ).
+        logic_resolver->resolve( 'ZCL_OLD_LOGIC' ).
         cl_abap_unit_assert=>fail( msg = 'Expected deprecated custom logic to be rejected' ).
       CATCH zasis_cx_exc INTO DATA(exc).
         cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key
                                             exp = zasis_cx_exc=>error_custom_log_processing ).
+        cl_abap_unit_assert=>assert_initial( factory->received_class_name ).
     ENDTRY.
   ENDMETHOD.
 
