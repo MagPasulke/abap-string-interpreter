@@ -6,8 +6,11 @@ CLASS zasis_cl_get_domain_fix_values DEFINITION
   PUBLIC SECTION.
 
     INTERFACES if_rap_query_provider.
+    "! Initialize the internal table selection used for domain value help.
+    METHODS constructor.
   PROTECTED SECTION.
   PRIVATE SECTION.
+    DATA selection TYPE REF TO lcl_domain_selection.
 
     METHODS respond_empty
       IMPORTING
@@ -19,11 +22,14 @@ ENDCLASS.
 
 CLASS zasis_cl_get_domain_fix_values IMPLEMENTATION.
 
+  METHOD constructor.
+    selection = NEW lcl_domain_selection( ).
+  ENDMETHOD.
 
   METHOD if_rap_query_provider~select.
 
-    DATA result TYPE TABLE OF zasis_i_domain_fix_values.
-    DATA domain_name TYPE zasis_i_domain_fix_values-domain_name.
+    DATA result TYPE lcl_domain_selection=>ty_rows.
+    DATA domain_name TYPE lcl_domain_selection=>ty_row-domain_name.
     DATA(top)              = io_request->get_paging( )->get_page_size( ).
     DATA(skip)             = io_request->get_paging( )->get_offset( ).
     DATA(requested_fields) = io_request->get_requested_elements( ) ##NEEDED.
@@ -72,7 +78,7 @@ CLASS zasis_cl_get_domain_fix_values IMPLEMENTATION.
         ENDIF.
 
         LOOP AT fixed_values INTO DATA(fixed_value).
-          APPEND VALUE zasis_i_domain_fix_values(
+          APPEND VALUE #(
             domain_name = domain_name
             pos         = sy-tabix
             low         = fixed_value-low
@@ -86,14 +92,12 @@ CLASS zasis_cl_get_domain_fix_values IMPLEMENTATION.
           max_index = top + skip.
         ENDIF.
 
-        SELECT domain_name, pos, low, high, description FROM @result AS data_source_fields
-           WHERE domain_name IN @domain_name_filter-range
-           ORDER BY domain_name
-           INTO TABLE @result
-           UP TO @max_index ROWS ##SUBRC_OK.
+        selection->apply( EXPORTING domain_range = domain_name_filter-range
+                                    max_index    = max_index
+                          CHANGING  result       = result ).
 
         IF skip IS NOT INITIAL.
-          DELETE result TO skip.
+          DELETE result TO CONV i( skip ).
         ENDIF.
 
         io_response->set_total_number_of_records( lines( result ) ).
@@ -110,7 +114,7 @@ CLASS zasis_cl_get_domain_fix_values IMPLEMENTATION.
 
   METHOD respond_empty.
 
-    DATA empty TYPE TABLE OF zasis_i_domain_fix_values.
+    DATA empty TYPE lcl_domain_selection=>ty_rows.
     TRY.
         response->set_total_number_of_records( 0 ).
         response->set_data( empty ).
