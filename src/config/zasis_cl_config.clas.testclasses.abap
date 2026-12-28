@@ -18,6 +18,7 @@ CLASS ltcl_config DEFINITION FINAL FOR TESTING
     METHODS negative_falls_back FOR TESTING.
     METHODS overflow_falls_back FOR TESTING.
     METHODS valid_value_is_used FOR TESTING.
+    METHODS smallest_value_is_used FOR TESTING.
     METHODS padded_value_is_used FOR TESTING.
 
     METHODS given_bulk_max_items
@@ -88,6 +89,11 @@ CLASS ltcl_config IMPLEMENTATION.
   METHOD valid_value_is_used.
     given_bulk_max_items( '200' ).
     assert_bulk_max_items( 200 ).
+  ENDMETHOD.
+
+  METHOD smallest_value_is_used.
+    given_bulk_max_items( '1' ).
+    assert_bulk_max_items( 1 ).
   ENDMETHOD.
 
   METHOD padded_value_is_used.

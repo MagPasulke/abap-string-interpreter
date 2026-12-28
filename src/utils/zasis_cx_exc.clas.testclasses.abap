@@ -25,6 +25,8 @@ CLASS ltcl_message_consistency DEFINITION FOR TESTING
     METHODS test_bulk_item_id_duplicate FOR TESTING.
     METHODS test_http_status_default FOR TESTING.
     METHODS test_http_status_custom FOR TESTING.
+    METHODS test_default_textid FOR TESTING.
+    METHODS test_message_variables FOR TESTING.
 ENDCLASS.
 
 CLASS ltcl_message_consistency IMPLEMENTATION.
@@ -110,6 +112,29 @@ CLASS ltcl_message_consistency IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals(
       act = exc->http_status
       exp = '405' ).
+  ENDMETHOD.
+
+  METHOD test_default_textid.
+    DATA(exc) = NEW zasis_cx_exc( ).
+
+    cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key
+                                        exp = if_t100_message=>default_textid ).
+  ENDMETHOD.
+
+  METHOD test_message_variables.
+    DATA(exc) = NEW zasis_cx_exc( route     = `my/route`
+                                  ruleset   = 'MyRuleSet'
+                                  classname = 'ZCL_MY_CLASS'
+                                  method    = `PUT` ).
+
+    cl_abap_unit_assert=>assert_equals( act = exc->route
+                                        exp = `my/route` ).
+    cl_abap_unit_assert=>assert_equals( act = exc->ruleset
+                                        exp = 'MyRuleSet' ).
+    cl_abap_unit_assert=>assert_equals( act = exc->classname
+                                        exp = 'ZCL_MY_CLASS' ).
+    cl_abap_unit_assert=>assert_equals( act = exc->method
+                                        exp = `PUT` ).
   ENDMETHOD.
 
 ENDCLASS.

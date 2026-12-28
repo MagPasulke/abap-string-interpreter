@@ -5,18 +5,23 @@ CLASS zasis_cl_customlogic_resolver DEFINITION
 
   PUBLIC SECTION.
     INTERFACES zasis_if_customlogic_resolver.
+    "! @parameter factory | Instantiates active custom logic classes; defaults to zasis_cl_extension_factory
+    METHODS constructor IMPORTING factory TYPE REF TO zasis_if_extension_factory OPTIONAL.
 
   PROTECTED SECTION.
   PRIVATE SECTION.
+    DATA factory TYPE REF TO zasis_if_extension_factory.
 ENDCLASS.
 
 
 
 CLASS zasis_cl_customlogic_resolver IMPLEMENTATION.
 
-  METHOD zasis_if_customlogic_resolver~resolve.
+  METHOD constructor.
+    me->factory = COND #( WHEN factory IS BOUND THEN factory ELSE NEW zasis_cl_extension_factory( ) ).
+  ENDMETHOD.
 
-    DATA instance TYPE REF TO object.
+  METHOD zasis_if_customlogic_resolver~resolve.
 
     " Check catalog: class must be registered and active
     " Note: SELECT from DB table (not CDS view) -- required for transpiler
@@ -37,8 +42,7 @@ CLASS zasis_cl_customlogic_resolver IMPLEMENTATION.
         classname = class_name ).
     ENDIF.
 
-    CREATE OBJECT instance TYPE (class_name).
-    result = CAST zasis_if_customlogic( instance ).
+    result = factory->create_customlogic( class_name ).
 
   ENDMETHOD.
 
