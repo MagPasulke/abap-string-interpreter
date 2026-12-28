@@ -126,10 +126,8 @@ CLASS zasis_cl_interpreter IMPLEMENTATION.
       IF single_interpret_result IS NOT INITIAL.
 
         APPEND INITIAL LINE TO output-results ASSIGNING FIELD-SYMBOL(<result_line>).
-        IF sy-subrc = 0.
-          <result_line>-targetfield          = rulesetitem-intpretationtarget.
-          <result_line>-interpretationresult = single_interpret_result.
-        ENDIF.
+        <result_line>-targetfield          = rulesetitem-intpretationtarget.
+        <result_line>-interpretationresult = single_interpret_result.
 
         IF rulesetitem-event_producer IS NOT INITIAL.
           call_event_producer( event_producer_class      = rulesetitem-event_producer
@@ -142,10 +140,8 @@ CLASS zasis_cl_interpreter IMPLEMENTATION.
       ELSE.
 
         APPEND INITIAL LINE TO output-results ASSIGNING FIELD-SYMBOL(<no_result_line>).
-        IF sy-subrc = 0.
-          <no_result_line>-targetfield          = rulesetitem-intpretationtarget.
-          <no_result_line>-interpretationresult = `no match`.
-        ENDIF.
+        <no_result_line>-targetfield          = rulesetitem-intpretationtarget.
+        <no_result_line>-interpretationresult = `no match`.
 
       ENDIF.
 

@@ -91,12 +91,7 @@ CLASS zasis_cl_http_requ_validator IMPLEMENTATION.
     determine_path_elements( ).
     validate_path( ).
 
-    TRY.
-        ruleset_id = path_elements[ num_path_elements ].
-      CATCH cx_sy_itab_line_not_found.
-        RAISE EXCEPTION NEW zasis_cx_exc( textid = zasis_cx_exc=>invalid_api_route
-                                          route  = path ).
-    ENDTRY.
+    ruleset_id = path_elements[ num_path_elements ].
   ENDMETHOD.
 
   METHOD validate_content_type.
@@ -138,11 +133,6 @@ CLASS zasis_cl_http_requ_validator IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD validate_path.
-    IF strlen( path ) = 0.
-      RAISE EXCEPTION NEW zasis_cx_exc( textid = zasis_cx_exc=>invalid_api_route
-                                        route  = path ).
-    ENDIF.
-
     IF num_path_elements < 2.
       RAISE EXCEPTION NEW zasis_cx_exc( textid = zasis_cx_exc=>invalid_api_route
                                         route  = path ).
