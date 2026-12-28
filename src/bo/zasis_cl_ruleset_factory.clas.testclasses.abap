@@ -41,6 +41,7 @@ CLASS ltcl_ruleset_factory DEFINITION FINAL FOR TESTING
     METHODS header_without_items_raises FOR TESTING RAISING zasis_cx_no_auth.
     METHODS second_read_uses_cache FOR TESTING RAISING zasis_cx_exc zasis_cx_no_auth.
     METHODS cleared_cache_reads_again FOR TESTING RAISING zasis_cx_exc zasis_cx_no_auth.
+    METHODS invalidate_only_matching_id FOR TESTING RAISING zasis_cx_exc zasis_cx_no_auth.
 
     TYPES ty_headers TYPE STANDARD TABLE OF zasis_rulesethd WITH EMPTY KEY.
     TYPES ty_items   TYPE STANDARD TABLE OF zasis_rulesetitm WITH EMPTY KEY.
@@ -48,6 +49,8 @@ CLASS ltcl_ruleset_factory DEFINITION FINAL FOR TESTING
     METHODS given_headers IMPORTING headers TYPE ty_headers.
     METHODS given_ruleset.
     METHODS load
+      IMPORTING
+        ruleset_id         TYPE zasis_ruleset_id DEFAULT 'CACHE01'
       RETURNING
         VALUE(ruleset_ref) TYPE REF TO zasis_if_ruleset
       RAISING
@@ -129,7 +132,7 @@ CLASS ltcl_ruleset_factory IMPLEMENTATION.
 
   METHOD load.
     ruleset_ref = zasis_cl_ruleset_factory=>get_ruleset_by_rulesetid(
-      ruleset_id   = 'CACHE01'
+      ruleset_id   = ruleset_id
       auth_checker = NEW ltcl_auth_checker_stub( ) ).
   ENDMETHOD.
 
@@ -151,6 +154,7 @@ CLASS ltcl_ruleset_factory IMPLEMENTATION.
 
   METHOD teardown.
     cl_aunit_authority_check=>get_controller( )->reset( ).
+    zasis_cl_ruleset_factory=>clear_cache( ).
   ENDMETHOD.
 
   METHOD uses_default_auth_checker.
@@ -205,6 +209,32 @@ CLASS ltcl_ruleset_factory IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( act = second
                                         exp = first ).
+  ENDMETHOD.
+
+  METHOD invalidate_only_matching_id.
+    given_ruleset( ).
+    given_headers( VALUE #( ( rulesetuuid = '00000000000000000000000000000002' rulesetid = 'CACHE02' ) ) ).
+    DATA(items) = VALUE ty_items( ( rulesetuuid = '00000000000000000000000000000002' interpretationitm = '0002' ) ).
+    sql_environment->insert_test_data( items ).
+    DATA(first) = load( 'CACHE01' ).
+    DATA(second) = load( 'CACHE02' ).
+    sql_environment->clear_doubles( ).
+
+    zasis_cl_ruleset_factory=>invalidate( 'UNKNOWN' ).
+    cl_abap_unit_assert=>assert_equals( act = load( 'CACHE01' )
+                                        exp = first ).
+    cl_abap_unit_assert=>assert_equals( act = load( 'CACHE02' )
+                                        exp = second ).
+
+    given_headers( VALUE #( ( rulesetuuid = '00000000000000000000000000000003' rulesetid = 'CACHE01' ) ) ).
+    items = VALUE #( ( rulesetuuid = '00000000000000000000000000000003' interpretationitm = '0003' ) ).
+    sql_environment->insert_test_data( items ).
+    zasis_cl_ruleset_factory=>invalidate( 'CACHE01' ).
+    DATA(reloaded) = load( 'CACHE01' ).
+    cl_abap_unit_assert=>assert_equals( act = reloaded->header-rulesetuuid
+                                        exp = '00000000000000000000000000000003' ).
+    cl_abap_unit_assert=>assert_equals( act = load( 'CACHE02' )
+                                        exp = second ).
   ENDMETHOD.
 
   METHOD cleared_cache_reads_again.
