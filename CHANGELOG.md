@@ -1,5 +1,43 @@
 # Changelog
 
+## [1.4.0](https://github.com/MagPasulke/abap-string-interpreter/compare/abap-string-interpreter-v1.3.0...abap-string-interpreter-v1.4.0) (2026-12-29)
+
+
+### Features
+
+* add code coverage report for ABAP sources ([#220](https://github.com/MagPasulke/abap-string-interpreter/issues/220)) ([2af1ba9](https://github.com/MagPasulke/abap-string-interpreter/commit/2af1ba991b416b2ec5c14216dd76df4fcbfa46c8))
+* expose catalogs as business configurations ([#230](https://github.com/MagPasulke/abap-string-interpreter/issues/230)) ([90678da](https://github.com/MagPasulke/abap-string-interpreter/commit/90678daf9c050c9b066248063241fb8158cafe58))
+
+
+### Bug Fixes
+
+* show Event Producer field on RuleSet item UI ([#238](https://github.com/MagPasulke/abap-string-interpreter/issues/238)) ([ef7e80d](https://github.com/MagPasulke/abap-string-interpreter/commit/ef7e80db39aaf85fd6425e716f810993fe2e9a37))
+
+
+### Documentation
+
+* explain testing and CI/CD responsibilities and limits ([#265](https://github.com/MagPasulke/abap-string-interpreter/issues/265)) ([c2ad039](https://github.com/MagPasulke/abap-string-interpreter/commit/c2ad03960afe4d659af38d60248fe0292fbd355f))
+
+
+### Development & Tooling
+
+* add sap-seed to create the sap-test RuleSet ([#233](https://github.com/MagPasulke/abap-string-interpreter/issues/233)) ([e0cc620](https://github.com/MagPasulke/abap-string-interpreter/commit/e0cc6201d63774689d26ef8ddce135fa46502819))
+* cover class validation and event producer creation ([#249](https://github.com/MagPasulke/abap-string-interpreter/issues/249)) ([f901365](https://github.com/MagPasulke/abap-string-interpreter/commit/f90136583fabe49ca565e367671190011ca0911c))
+* cover cloud HTTP and UI helpers and automate mutation test inventories ([#263](https://github.com/MagPasulke/abap-string-interpreter/issues/263)) ([169f864](https://github.com/MagPasulke/abap-string-interpreter/commit/169f8646147345dd5b8e13bf9b95ef2975b49d59)), closes [#262](https://github.com/MagPasulke/abap-string-interpreter/issues/262)
+* cover RAP domain value help filtering and paging ([#250](https://github.com/MagPasulke/abap-string-interpreter/issues/250)) ([5d6168a](https://github.com/MagPasulke/abap-string-interpreter/commit/5d6168aed298c53f4fe5f28bc472381dea169757))
+* cover RuleSet permissions, HTTP 403 and cache invalidation ([#251](https://github.com/MagPasulke/abap-string-interpreter/issues/251)) ([fc27380](https://github.com/MagPasulke/abap-string-interpreter/commit/fc2738060bde24d3fcf4de75dc36444330323e26))
+* **deps:** bump actions/setup-node from 7.1.0 to 7.2.0 in the github-actions group ([#223](https://github.com/MagPasulke/abap-string-interpreter/issues/223)) ([6431c4c](https://github.com/MagPasulke/abap-string-interpreter/commit/6431c4c1c8cee66a347fd548ad9f29fd46b1ebba))
+* **deps:** bump cross-spawn from 7.0.6 to 7.1.2 in the npm_and_yarn group across 1 directory ([#226](https://github.com/MagPasulke/abap-string-interpreter/issues/226)) ([1589550](https://github.com/MagPasulke/abap-string-interpreter/commit/1589550b082af6f9f241eaf6d877966695fade8e))
+* **deps:** bump googleapis/release-please-action from 5.0.0 to 5.0.1 in the github-actions group ([#228](https://github.com/MagPasulke/abap-string-interpreter/issues/228)) ([600cb83](https://github.com/MagPasulke/abap-string-interpreter/commit/600cb83e763a9b3fb05a5325fb82b7f7bda95228))
+* eliminate surviving mutants found by the mutation testing trial ([#236](https://github.com/MagPasulke/abap-string-interpreter/issues/236)) ([ff8673a](https://github.com/MagPasulke/abap-string-interpreter/commit/ff8673a22112dce9a0ccf54646ea653784cd8527))
+* include ICF scenarios in the local ABAP mutation report ([#248](https://github.com/MagPasulke/abap-string-interpreter/issues/248)) ([5750945](https://github.com/MagPasulke/abap-string-interpreter/commit/57509454a9bb68723ae58d52ae01e9eb15862025))
+* remove SAP CI integration ([#227](https://github.com/MagPasulke/abap-string-interpreter/issues/227)) ([8078286](https://github.com/MagPasulke/abap-string-interpreter/commit/80782864c23d729505c99515ce37c0284dced759))
+* remove SMBC transpile exclude ([#229](https://github.com/MagPasulke/abap-string-interpreter/issues/229)) ([b0401e9](https://github.com/MagPasulke/abap-string-interpreter/commit/b0401e981e837d1c85e8c884e1858cb9f0a2d12e))
+* report new surviving ABAP mutants and lost detections on pull requests ([#264](https://github.com/MagPasulke/abap-string-interpreter/issues/264)) ([aa6d7f0](https://github.com/MagPasulke/abap-string-interpreter/commit/aa6d7f0955b267294f4d27f0750f448b60e80b1d))
+* run all shared scenarios against SAP ([#234](https://github.com/MagPasulke/abap-string-interpreter/issues/234)) ([f56583e](https://github.com/MagPasulke/abap-string-interpreter/commit/f56583e6cecadd932c24039057bc6c0817598655))
+* set up mutation testing with stryker-abap ([#239](https://github.com/MagPasulke/abap-string-interpreter/issues/239)) ([c08084d](https://github.com/MagPasulke/abap-string-interpreter/commit/c08084d10a2706d79ecb94b45ad8d4490846cd48))
+* update Agents.md ([#240](https://github.com/MagPasulke/abap-string-interpreter/issues/240)) ([323cfb7](https://github.com/MagPasulke/abap-string-interpreter/commit/323cfb7631d88032b7e047dfb6089b1bca68b1a8))
+
 ## [1.3.0](https://github.com/MagPasulke/abap-string-interpreter/compare/abap-string-interpreter-v1.2.0...abap-string-interpreter-v1.3.0) (2026-12-04)
 
 
