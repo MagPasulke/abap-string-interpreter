@@ -22,12 +22,17 @@ CLASS ltd_cts_api IMPLEMENTATION.
 ENDCLASS.
 
 
+CLASS lcx_technical_error DEFINITION INHERITING FROM cx_no_check FINAL FOR TESTING.
+ENDCLASS.
+
+
 CLASS ltd_auth_checker DEFINITION FINAL FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES zasis_if_auth_checker.
 
     DATA is_authorized   TYPE abap_bool VALUE abap_true.
+    DATA technical_error TYPE REF TO lcx_technical_error.
     DATA checked_ruleset TYPE zasis_ruleset_id READ-ONLY.
 
 ENDCLASS.
@@ -36,6 +41,9 @@ CLASS ltd_auth_checker IMPLEMENTATION.
 
   METHOD zasis_if_auth_checker~check_change.
     checked_ruleset = ruleset_id.
+    IF technical_error IS BOUND.
+      RAISE EXCEPTION technical_error.
+    ENDIF.
     IF is_authorized = abap_false.
       RAISE EXCEPTION NEW zasis_cx_no_auth( ).
     ENDIF.
@@ -91,6 +99,7 @@ CLASS ltcl_transport_recorder DEFINITION FINAL FOR TESTING
     METHODS missing_request_is_rejected FOR TESTING.
     METHODS unsaved_ruleset_is_rejected FOR TESTING.
     METHODS missing_auth_is_rejected FOR TESTING.
+    METHODS technical_error_is_not_hidden FOR TESTING.
     METHODS cts_error_is_forwarded FOR TESTING.
     METHODS error_without_cts_message FOR TESTING.
     METHODS nothing_recorded_is_error FOR TESTING.
@@ -334,6 +343,20 @@ CLASS ltcl_transport_recorder IMPLEMENTATION.
                      text     = `Missing Authorization for RuleSet BATCH` ).
   ENDMETHOD.
 
+  METHOD technical_error_is_not_hidden.
+    given_ruleset_without_items( ).
+    auth_checker->technical_error = NEW #( ).
+
+    TRY.
+        cut->record( ruleset_uuid      = uuid-ruleset
+                     transport_request = transport_request ).
+        cl_abap_unit_assert=>fail( 'A technical error must not be reported as missing authorization' ).
+      CATCH lcx_technical_error INTO DATA(error).
+        cl_abap_unit_assert=>assert_equals( act = error
+                                            exp = auth_checker->technical_error ).
+    ENDTRY.
+  ENDMETHOD.
+
   METHOD cts_error_is_forwarded.
     given_ruleset_without_items( ).
     cts_api->next_result = VALUE #( successful = abap_false
@@ -341,7 +364,9 @@ CLASS ltcl_transport_recorder IMPLEMENTATION.
                                                             arbgb     = 'CTS_WBO_API'
                                                             msgnr     = '038'
                                                             variables = VALUE #( ( variable = 'A4HK900001' )
-                                                                                 ( variable = 'R' ) )
+                                                                                 ( variable = 'R' )
+                                                                                 ( variable = 'THIRD' )
+                                                                                 ( variable = 'FOURTH' ) )
                                                             text      = 'Request is already released' ) ) ).
 
     DATA(messages) = cut->record( ruleset_uuid      = uuid-ruleset
@@ -362,7 +387,10 @@ CLASS ltcl_transport_recorder IMPLEMENTATION.
                                         exp = 'A4HK900001' ).
     cl_abap_unit_assert=>assert_equals( act = cts_message-message_v2
                                         exp = 'R' ).
-    cl_abap_unit_assert=>assert_initial( cts_message-message_v3 ).
+    cl_abap_unit_assert=>assert_equals( act = cts_message-message_v3
+                                        exp = 'THIRD' ).
+    cl_abap_unit_assert=>assert_equals( act = cts_message-message_v4
+                                        exp = 'FOURTH' ).
     assert_message( message = messages[ 2 ]
                     type    = 'E'
                     number  = '040'

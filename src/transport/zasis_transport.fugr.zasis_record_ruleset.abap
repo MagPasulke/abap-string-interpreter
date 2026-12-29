@@ -9,8 +9,10 @@ FUNCTION zasis_record_ruleset.
 *"----------------------------------------------------------------------
   " Remote-enabled only to give CTS its own LUW, see zasis_cl_ruleset_transport.
   " The recorder checks the authorization for the RuleSet.
-  messages = NEW zasis_cl_transport_recorder( )->record(
-    ruleset_uuid      = ruleset_uuid
-    transport_request = transport_request ).
+  DATA(recorder) = NEW zasis_cl_transport_recorder( cts_api      = NEW zasis_cl_cts_api( )
+                                                    auth_checker = NEW zasis_cl_auth_checker( ) ).
+
+  messages = recorder->record( ruleset_uuid      = ruleset_uuid
+                               transport_request = transport_request ).
 
 ENDFUNCTION.

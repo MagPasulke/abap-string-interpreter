@@ -9,11 +9,11 @@ CLASS zasis_cl_transport_recorder DEFINITION
   PUBLIC SECTION.
 
     "! Creates a recorder.
-    "! @parameter cts_api      | Access to CTS; default is the real transport system
-    "! @parameter auth_checker | Authorization checker; default is the real check
+    "! @parameter cts_api      | Access to CTS
+    "! @parameter auth_checker | Authorization checker
     METHODS constructor
-      IMPORTING cts_api      TYPE REF TO zasis_if_cts_api      OPTIONAL
-                auth_checker TYPE REF TO zasis_if_auth_checker OPTIONAL.
+      IMPORTING cts_api      TYPE REF TO zasis_if_cts_api
+                auth_checker TYPE REF TO zasis_if_auth_checker.
 
     "! Records the saved header and all saved items of a RuleSet.
     "! @parameter ruleset_uuid      | UUID of the RuleSet
@@ -104,19 +104,15 @@ ENDCLASS.
 CLASS zasis_cl_transport_recorder IMPLEMENTATION.
 
   METHOD constructor.
-    me->cts_api = COND #( WHEN cts_api IS BOUND
-                          THEN cts_api
-                          ELSE NEW zasis_cl_cts_api( ) ).
-    me->auth_checker = COND #( WHEN auth_checker IS BOUND
-                               THEN auth_checker
-                               ELSE NEW zasis_cl_auth_checker( ) ).
+    me->cts_api = cts_api.
+    me->auth_checker = auth_checker.
   ENDMETHOD.
 
   METHOD record.
 
     " Without a request number CTS would create a new request
     IF transport_request IS INITIAL.
-      APPEND create_message( number = message_number-request_missing ) TO messages.
+      messages = VALUE #( ( create_message( number = message_number-request_missing ) ) ).
       RETURN.
     ENDIF.
 
@@ -125,15 +121,15 @@ CLASS zasis_cl_transport_recorder IMPLEMENTATION.
       INTO @DATA(ruleset_id).
 
     IF sy-subrc <> 0.
-      APPEND create_message( number = message_number-not_saved ) TO messages.
+      messages = VALUE #( ( create_message( number = message_number-not_saved ) ) ).
       RETURN.
     ENDIF.
 
     TRY.
         auth_checker->check_change( ruleset_id ).
       CATCH zasis_cx_no_auth.
-        APPEND create_message( number    = message_number-no_authorization
-                               variable1 = |RuleSet { ruleset_id }| ) TO messages.
+        messages = VALUE #( ( create_message( number    = message_number-no_authorization
+                                              variable1 = |RuleSet { ruleset_id }| ) ) ).
         RETURN.
     ENDTRY.
 
@@ -223,10 +219,10 @@ CLASS zasis_cl_transport_recorder IMPLEMENTATION.
 
   METHOD describe_success.
 
-    APPEND create_message( type      = message_type-success
-                           number    = message_number-ruleset_recorded
-                           variable1 = CONV #( ruleset_id )
-                           variable2 = CONV #( request ) ) TO messages.
+    messages = VALUE #( ( create_message( type      = message_type-success
+                                          number    = message_number-ruleset_recorded
+                                          variable1 = CONV #( ruleset_id )
+                                          variable2 = CONV #( request ) ) ) ).
 
     LOOP AT tables ASSIGNING FIELD-SYMBOL(<table>).
       APPEND create_message( type      = message_type-success
