@@ -1,7 +1,6 @@
 # dotenv environment variable files
 .env
 .env.*
-!.env.example
 .vscode/settings.json
 
 # REST Client / HTTP test env (credentials)
