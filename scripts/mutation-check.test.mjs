@@ -1,10 +1,10 @@
-// Run after npm run mutation:icf. Corrupt copies of real results so the tests
+// Run after npm run mutation:icf -- --full. Corrupt copies of real results so the tests
 // follow the runner's inventories, including changes to tests alone.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { AbapProject, findMutations, identifyMutations } from '@abap/stryker-engine';
-import { describeFinding, loadReport, newSurvivors, validateReport } from './mutation-check.mjs';
+import { describeFinding, loadReport, newSurvivors, renderSummary, validateReport } from './mutation-check.mjs';
 import { combined } from './mutation-results.mjs';
 
 test('engine IDs survive line shifts and distinguish identical operators on one line', () => {
@@ -52,6 +52,23 @@ test('validate the actual checkout and count each kill once', async () => {
   assert.deepEqual(newSurvivors(result.mutants, result.mutants), []);
   const kills = result.mutants.filter(m => m.unit === 'Killed' || m.icf === 'Killed');
   assert.equal(result.summary.combined.Killed ?? 0, kills.length);
+  assert.equal(result.summary.icf.NotRun ?? 0, result.summary.combined.CompileError ?? 0);
+  const summary = renderSummary(result, result, []);
+  const ids = [...summary.matchAll(/<code>([a-f0-9]{12})<\/code>/g)].map(match => match[1]);
+  assert.deepEqual(ids.sort(), result.mutants.flatMap(m => [m.id, m.id]).sort());
+});
+
+test('show independent scores, shared kills and escaped per-file details in the run', () => {
+  const row = { file: 'src/example.abap', location: { start: { line: 9 } }, mutator: 'Example.Change',
+    replacement: 'a|b</details>', id: '111', unit: 'Killed', icf: 'Killed', status: 'Killed' };
+  const report = { tests: 1, testClasses: 1, icfTests: 1, classes: 1,
+    mutants: [row, { ...row, id: '222', unit: 'NoCoverage', icf: 'Survived', status: 'Survived' }],
+    summary: { unit: { Killed: 1, NoCoverage: 1 }, icf: { Killed: 1, Survived: 1 }, combined: { Killed: 1, Survived: 1 } } };
+  const text = renderSummary(report, report, []);
+  assert.match(text, /Unit alone: 0 · ICF alone: 0 · Both: 1/);
+  assert.match(text, /src\/example.abap<\/code> \| 50.0% \| 50.0% \| 50.0% \| 1 \| 1 \| 0 \| 0/);
+  assert.match(text, /222<\/code> \| NoCoverage \| Survived \| \*\*Survived\*\*/);
+  assert.match(text, /a&#124;b&#60;\/details&#62;/);
 });
 
 const read = file => JSON.parse(readFileSync(file, 'utf8'));

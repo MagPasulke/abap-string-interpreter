@@ -44,7 +44,7 @@ export function validateReport({ unit, baseline, report, mapping, warnings }, ex
     assert.partialDeepStrictEqual(m, { file, location, mutator, unit: original.unit });
     assert(!m.error && (m.icf === 'Killed' || !m.failures?.length), `Unexpected failure for ${m.id}`);
     assert(['Killed', 'Survived', 'NoCoverage', 'CompileError'].includes(m.unit), `Invalid Unit status for ${m.id}`);
-    if (m.unit === 'CompileError' || (covered.has(m.id) && m.unit === 'Killed')) {
+    if (m.unit === 'CompileError') {
       assert.equal(m.icf, 'NotRun');
     } else if (!covered.has(m.id)) {
       assert.equal(m.icf, 'NoCoverage');
@@ -78,20 +78,64 @@ export function newSurvivors(base, pr) {
     .map(m => ({ ...m, previous: previous.get(m.id) }));
 }
 
+function score(killed, total) {
+  return total ? `${(100 * killed / total).toFixed(1)}%` : '—';
+}
+
 function counts(label, result) {
   const { tests, testClasses, icfTests, classes, mutants, summary } = result;
+  const both = mutants.filter(m => m.unit === 'Killed' && m.icf === 'Killed').length;
+  const valid = mutants.length - (summary.combined.CompileError ?? 0);
   return `### ${label}: ${mutants.length} mutants in ${classes} classes\n\n` +
     `${tests} ABAP Unit tests in ${testClasses} global classes; ${icfTests} ICF tests.\n\n` +
-    '| Suite | Killed | Survived | NoCoverage | CompileError | NotRun |\n|---|---:|---:|---:|---:|---:|\n' +
-    Object.entries(summary).map(([suite, s]) =>
-      `| ${suite} | ${s.Killed ?? 0} | ${s.Survived ?? 0} | ${s.NoCoverage ?? 0} | ${s.CompileError ?? 0} | ${s.NotRun ?? 0} |`).join('\n');
+    '| Suite | Score | Killed | Survived | NoCoverage | CompileError | NotRun |\n|---|---:|---:|---:|---:|---:|---:|\n' +
+    [['ABAP Unit', summary.unit], ['ICF', summary.icf], ['Combined', summary.combined]].map(([suite, s]) =>
+      `| ${suite} | ${score(s.Killed ?? 0, valid)} | ${s.Killed ?? 0} | ${s.Survived ?? 0} | ${s.NoCoverage ?? 0} | ${s.CompileError ?? 0} | ${s.NotRun ?? 0} |`).join('\n') +
+    `\n\nKilled by Unit alone: ${(summary.unit.Killed ?? 0) - both} · ICF alone: ${(summary.icf.Killed ?? 0) - both} · Both: ${both}`;
+}
+
+// Paths and replacements are PR input. Keep them inside their Markdown cells.
+function code(text) {
+  return `<code>${text.replace(/[&<>|`*_~[\]\\\r\n]/g, c => `&#${c.charCodeAt(0)};`)}</code>`;
+}
+
+function details(label, { mutants }) {
+  const files = Map.groupBy(mutants, m => m.file);
+  const lines = [`### ${label} results by file`, '',
+    '| ABAP file | Unit score | ICF score | Combined score | Killed | Survived | NoCoverage | CompileError |',
+    '|---|---:|---:|---:|---:|---:|---:|---:|'];
+  for (const [file, rows] of files) {
+    const valid = rows.filter(m => m.status !== 'CompileError').length;
+    const scores = ['unit', 'icf', 'status'].map(key => score(rows.filter(m => m[key] === 'Killed').length, valid));
+    const counts = ['Killed', 'Survived', 'NoCoverage', 'CompileError'].map(s => rows.filter(m => m.status === s).length);
+    lines.push(`| ${code(file)} | ${scores.join(' | ')} | ${counts.join(' | ')} |`);
+  }
+  lines.push('', `### ${label} mutation details`, '');
+  for (const [file, rows] of files) {
+    const survivors = rows.filter(m => m.status === 'Survived').length;
+    lines.push(`<details><summary>${code(file)} — ${rows.length} mutants, ${survivors} survived</summary>`, '',
+      '| Line | ID | Unit | ICF | Combined | Operator | Replacement |', '|---:|---|---|---|---|---|---|');
+    for (const m of rows) {
+      lines.push(`| ${m.location.start.line} | ${code(m.id)} | ${m.unit} | ${m.icf} | **${m.status}** | ${code(m.mutator)} | ${code(JSON.stringify(m.replacement))} |`);
+    }
+    lines.push('', '</details>', '');
+  }
+  return lines.join('\n');
 }
 
 export function describeFinding(m) {
   const prior = m.previous;
   const previous = prior ? `${prior.status} (Unit: ${prior.unit}, ICF: ${prior.icf})` : 'New';
-  return `${m.file}:${m.location.start.line} ${m.id} ${m.mutator} replacement=${JSON.stringify(m.replacement)} ` +
+  return `${m.file.replace(/[\r\n]/g, ' ')}:${m.location.start.line} ${m.id} ${m.mutator} replacement=${JSON.stringify(m.replacement)} ` +
     `${previous} -> Survived (Unit: ${m.unit}, ICF: ${m.icf})`;
+}
+
+export function renderSummary(base, pr, findings) {
+  return [`## New surviving ABAP mutants: ${findings.length}`, ...findings.map(m => `    ${describeFinding(m)}`),
+    counts('PR', pr), counts('Base', base),
+    'Score = killed / compilable mutants, including uncovered code. Per-file counts are combined. Expand a file for every mutation. `""` means deletion.',
+    details('PR', pr), `<details><summary>Base: all ${base.mutants.length} mutants by file</summary>\n\n${details('Base', base)}\n</details>`,
+  ].join('\n\n') + '\n';
 }
 
 export async function loadReport(root) {
@@ -118,9 +162,13 @@ if (import.meta.main) {
   assert.deepEqual(pr.config, base.config, 'Different ABAP mutation settings or dependencies');
   assert.equal(pr.stryker, base.stryker, 'Different Stryker versions');
   const findings = newSurvivors(base.mutants, pr.mutants);
-  const summary = [`## New surviving ABAP mutants: ${findings.length}`, counts('Base', base), counts('PR', pr),
-    ...findings.map(m => `    ${describeFinding(m)}`)].join('\n\n') + '\n';
+  const summary = renderSummary(base, pr, findings);
   console.log(summary);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    // GitHub rejects the whole step summary above 1 MiB. Keep the full log.
+    const display = Buffer.byteLength(summary) < 1_040_000 ? summary :
+      `## New surviving ABAP mutants: ${findings.length}\n\n${counts('PR', pr)}\n\n${counts('Base', base)}\n\nFull results exceed the summary limit. Open the comparison step log for every mutation.\n`;
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, display);
+  }
   if (findings.length) process.exitCode = 1;
 }

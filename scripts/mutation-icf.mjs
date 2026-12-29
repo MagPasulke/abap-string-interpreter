@@ -22,7 +22,9 @@ const covered = new Set(baseline.hits);
 for (const name of ['ZASIS_CL_HTTP_HANDLER', 'ZASIS_CL_HTTP_HANDLER_CORE', 'ZASIS_CL_HTTP_ERROR_RESPONSE']) {
   if (!mapping.mutants.some(m => m.objectName === name && covered.has(m.id))) throw Error(`ICF missed ${name}`);
 }
-const pending = mutants.filter(m => covered.has(m.id) && m.unit !== 'Killed');
+// The PR report needs independent suite outcomes even where both suites kill.
+const full = process.argv.includes('--full');
+const pending = mutants.filter(m => covered.has(m.id) && (full || m.unit !== 'Killed'));
 console.log(`ICF: ${baseline.tests.length} tests, ${covered.size} mutants reached, ${pending.length} to run`);
 const queue = pending.values();
 async function worker() {

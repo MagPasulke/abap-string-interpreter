@@ -221,7 +221,7 @@ npm run mutation -- --since main    # only methods changed since main, and objec
 npx stryker-abap survivors          # undetected mutants of the last run, with the tests that cover them
 ```
 
-The [weekly and manual workflow](cicd.md#mutation-testing-workflow-mutationyml) publishes this Unit report without a threshold. The [pull request check](cicd.md#pull-request-mutation-check) compares individual survivors after combining Unit and ICF. Neither runs as part of `npm test`.
+The [pull request check](cicd.md#pull-request-mutation-check) publishes the full ABAP Unit, ICF and combined results in the workflow run summary and compares individual survivors. Mutation testing runs separately from `npm test`.
 
 **Reading the result:**
 
@@ -233,9 +233,11 @@ The [weekly and manual workflow](cicd.md#mutation-testing-workflow-mutationyml) 
 
 ### Local combined Unit and ICF report
 
+With `--full`, ICF also tests every reachable mutant killed by Unit. Only compile errors have `NotRun` in this mode. The faster default `npm run mutation:icf` uses the shortcut described below and suffices for local combined totals. The PR checker requires full results.
+
 ```bash
 npm ci
-npm run mutation:icf
+npm run mutation:icf -- --full                # PR mode: run every ICF-covered mutant independently
 node --test scripts/mutation-results.test.mjs  # aggregation and failure checks
 node --test scripts/mutation-report.test.mjs   # verify generated reports and an ICF-only kill
 node --test scripts/mutation-check.test.mjs    # verify identity, transitions and report integrity

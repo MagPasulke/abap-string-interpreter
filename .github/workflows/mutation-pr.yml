@@ -39,7 +39,8 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
       - run: npm ci
-      - run: npm run mutation:icf
+      - name: Measure ABAP Unit and all ICF-covered mutants independently
+        run: npm run mutation:icf -- --full
       - run: node --test scripts/mutation-results.test.mjs scripts/mutation-check.test.mjs
       - name: Collect mapping and preparation warnings
         if: ${{ !cancelled() }}
