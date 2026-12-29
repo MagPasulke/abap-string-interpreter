@@ -16,6 +16,8 @@ CLASS ltcl_message_consistency DEFINITION FOR TESTING
     METHODS test_custom_logic_not_exist FOR TESTING.
     METHODS test_custom_logic_no_intf FOR TESTING.
     METHODS test_invalid_config_key FOR TESTING.
+    METHODS constructor_defaults FOR TESTING.
+    METHODS constructor_with_context FOR TESTING.
 ENDCLASS.
 
 CLASS ltcl_message_consistency IMPLEMENTATION.
@@ -58,6 +60,46 @@ CLASS ltcl_message_consistency IMPLEMENTATION.
 
   METHOD test_invalid_config_key.
     assert_message_resolves( textid = zasis_cx_ruleset_ui=>invalid_config_key ).
+  ENDMETHOD.
+
+  METHOD constructor_defaults.
+    DATA(exc) = NEW zasis_cx_ruleset_ui( ).
+
+    cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key
+                                        exp = if_t100_message=>default_textid ).
+    cl_abap_unit_assert=>assert_equals( act = exc->if_abap_behv_message~m_severity
+                                        exp = if_abap_behv_message=>severity-error ).
+    cl_abap_unit_assert=>assert_initial( exc->previous ).
+  ENDMETHOD.
+
+  METHOD constructor_with_context.
+    DATA(cause) = NEW zasis_cx_exc( ).
+    DATA(exc) = NEW zasis_cx_ruleset_ui(
+      textid    = zasis_cx_ruleset_ui=>invalid_regex
+      severity  = if_abap_behv_message=>severity-warning
+      previous  = cause
+      rulesetid = 'Scan01'
+      regex     = '[abc'
+      classname = 'ZCL_SCAN'
+      action    = `Validate`
+      configkey = 'BULK_MAX' ).
+
+    cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key
+                                        exp = zasis_cx_ruleset_ui=>invalid_regex ).
+    cl_abap_unit_assert=>assert_equals( act = exc->if_abap_behv_message~m_severity
+                                        exp = if_abap_behv_message=>severity-warning ).
+    cl_abap_unit_assert=>assert_equals( act = exc->previous
+                                        exp = cause ).
+    cl_abap_unit_assert=>assert_equals( act = exc->rulesetid
+                                        exp = 'Scan01' ).
+    cl_abap_unit_assert=>assert_equals( act = exc->regex
+                                        exp = '[abc' ).
+    cl_abap_unit_assert=>assert_equals( act = exc->classname
+                                        exp = 'ZCL_SCAN' ).
+    cl_abap_unit_assert=>assert_equals( act = exc->action
+                                        exp = `Validate` ).
+    cl_abap_unit_assert=>assert_equals( act = exc->configkey
+                                        exp = 'BULK_MAX' ).
   ENDMETHOD.
 
 ENDCLASS.

@@ -1,24 +1,46 @@
 import assert from 'node:assert/strict';
+import { globSync, readFileSync } from 'node:fs';
+import { MemoryFile, Registry } from '@abaplint/core';
+import config from '../abap_transpile.json' with { type: 'json' };
 
-// Pin the suite sizes so a silently omitted class or scenario cannot lower the baseline.
-const unitClasses = {
-  ZASIS_CL_AUTH_CHECKER: 2, ZASIS_CL_CLASS_VALIDATOR: 3, ZASIS_CL_CONFIG: 9,
-  ZASIS_CL_CUSTOMLOGIC_RESOLVER: 1, ZASIS_CL_EV_PRODUCER_RESOLVER: 1,
-  ZASIS_CL_EXPORT_MAPPER: 8, ZASIS_CL_EXTENSION_FACTORY: 3,
-  ZASIS_CL_GET_DOMAIN_FIX_VALUES: 11,
-  ZASIS_CL_HTTP_HANDLER_CORE: 2, ZASIS_CL_HTTP_REQU_VALIDATOR: 28,
-  ZASIS_CL_INTERPRETER: 45, ZASIS_CL_INTERPRETTYPETEXT: 2, ZASIS_CL_RULESET_FACTORY: 10,
-  ZASIS_CX_EXC: 19, ZASIS_CX_NO_AUTH: 3, ZASIS_CX_RULESET_UI: 8,
-};
-
-export function validateUnit(report, mapping) {
-  const tests = Object.values(report.testFiles).flatMap(f => f.tests);
-  const classes = {};
-  for (const test of tests) {
-    const name = test.name.split(':')[0];
-    classes[name] = (classes[name] ?? 0) + 1;
+// Read the checkout independently: a class omitted during mutation transpilation
+// would also be absent from any inventory derived from the generated files.
+export function unitTestNames({ input_folder, input_filter, exclude_filter } = config) {
+  const include = input_filter.map(pattern => new RegExp(pattern, 'i'));
+  const exclude = exclude_filter.map(pattern => new RegExp(pattern, 'i'));
+  const files = globSync([input_folder].flat().map(dir => `${dir}/**/*.clas.testclasses.abap`))
+    .filter(file => !include.length || include.some(re => re.test(file)))
+    .filter(file => !exclude.some(re => re.test(file)))
+    .map(file => new MemoryFile(file, readFileSync(file, 'utf8')));
+  const registry = new Registry().addFiles(files).parse();
+  const names = new Set();
+  for (const object of registry.getObjects()) {
+    const classes = object.getABAPFiles().flatMap(file => file.getInfo().listClassDefinitions());
+    const byName = new Map(classes.map(c => [c.name.toUpperCase(), c]));
+    for (const cls of classes) {
+      if (!cls.isForTesting || cls.isAbstract) continue;
+      const ancestors = new Set();
+      for (let def = cls; def; def = byName.get(def.superClassName?.toUpperCase())) {
+        assert(!ancestors.has(def), `Circular inheritance in ${object.getName()}: ${cls.name}`);
+        ancestors.add(def);
+        for (const method of def.methods) {
+          if (method.isForTesting) names.add(`${object.getName()}: ${cls.name}->${method.name}`.toUpperCase());
+        }
+      }
+    }
   }
-  assert.deepEqual(classes, unitClasses, 'Unexpected ABAP Unit suite');
+  return names;
+}
+
+export function validateUnit(report, mapping, expectedTests = unitTestNames()) {
+  const tests = Object.values(report.testFiles).flatMap(f => f.tests);
+  assert(expectedTests.size && tests.length, 'Empty ABAP Unit suite');
+  const actual = new Set(tests.map(test => test.name.toUpperCase()));
+  const missing = [...expectedTests.difference(actual)];
+  const unexpected = [...actual.difference(expectedTests)];
+  assert(!missing.length && !unexpected.length,
+    `ABAP Unit inventory mismatch. Missing: ${missing.join(', ') || 'none'}. Unexpected: ${unexpected.join(', ') || 'none'}`);
+  assert.equal(actual.size, tests.length, 'Duplicate ABAP Unit test name');
   const ids = new Set(tests.map(t => t.id));
   assert.equal(ids.size, tests.length);
   const expected = new Map([...mapping.mutants, ...mapping.compileErrors].map(m => [m.id, m]));
@@ -43,9 +65,9 @@ export function validateUnit(report, mapping) {
 }
 
 export function validateRun(run, validIds, baseline, active) {
-  const { counts, failures, tests, hits, seen } = run;
-  assert.equal(counts.tests, 48);
-  assert.equal(counts.suites, 8);
+  const { counts, failures, tests, suites, hits, seen } = run;
+  assert(counts.tests > 0 && counts.suites > 0, 'Empty ICF suite');
+  assert.equal(suites.length, counts.suites);
   assert.equal(counts.passed + counts.failed, counts.tests);
   assert.equal(counts.cancelled + counts.skipped + counts.todo, 0);
   assert.equal(tests.length, counts.tests);
@@ -56,6 +78,7 @@ export function validateRun(run, validIds, baseline, active) {
     assert.equal(counts.failed, 0, 'ICF baseline failed');
     return;
   }
+  assert.deepEqual(suites, baseline.suites, 'ICF suite list changed');
   assert.deepEqual(tests, baseline.tests, 'ICF test list changed');
   assert.ok(hits.includes(active), `Mutant ${active} was not reached`);
   assert.ok(failures.every(f => f.testFailure), `Unexpected failure: ${JSON.stringify(failures.find(f => !f.testFailure))}`);
