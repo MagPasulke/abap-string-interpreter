@@ -13,6 +13,9 @@ jobs:
   measure:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      base: ${{ matrix.revision == 'base' && steps.upload.outputs.artifact-id || '' }}
+      pr: ${{ matrix.revision == 'pr' && steps.upload.outputs.artifact-id || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -29,7 +32,7 @@ jobs:
           git switch --detach "$BASE"
           # Bootstrap this workflow on bases predating the ICF baseline export.
           if [[ ! -f scripts/mutation-check.mjs ]]; then
-            git restore --source="$GITHUB_SHA" scripts/{icf-mutant,mutation-icf,mutation-html,mutation-check,mutation-check.test}.mjs
+            git restore --source="$GITHUB_SHA" scripts/{mutation-icf,mutation-html,mutation-check,mutation-check.test}.mjs
           fi
           if [[ $REVISION == pr ]]; then
             git restore --source="$GITHUB_SHA" --staged --worktree -- src __test
@@ -46,6 +49,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: cp .stryker-abap/{mapping,prepare-cache}.json reports/mutation/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
         if: ${{ !cancelled() }}
         with:
           name: mutation-${{ matrix.revision }}
@@ -89,6 +93,9 @@ jobs:
           path: ${{ runner.temp }}/pr/reports/mutation
       - name: Validate both reports against the original sources and compare IDs
         shell: bash
+        env:
+          BASE_ID: ${{ needs.measure.outputs.base }}
+          PR_ID: ${{ needs.measure.outputs.pr }}
         run: |
           git archive "$BASE" src | tar -x -C "$RUNNER_TEMP/base"
           git archive "$GITHUB_SHA" src | tar -x -C "$RUNNER_TEMP/pr"
@@ -96,5 +103,7 @@ jobs:
             mkdir "$dir/.stryker-abap"
             mv "$dir"/reports/mutation/{mapping,prepare-cache}.json "$dir/.stryker-abap/"
           done
-          echo "Base: $BASE / PR merge: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          [[ $BASE_ID =~ ^[0-9]+$ && $PR_ID =~ ^[0-9]+$ ]]
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts"
+          echo "Interactive reports: [Base ${BASE:0:7}]($url/$BASE_ID) · [PR merge ${GITHUB_SHA:0:7}]($url/$PR_ID) — extract and open **mutation.html**." >> "$GITHUB_STEP_SUMMARY"
           node scripts/mutation-check.mjs "$RUNNER_TEMP/base" "$RUNNER_TEMP/pr"

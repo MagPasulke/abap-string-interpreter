@@ -25,7 +25,7 @@ The CI workflow intentionally does not connect to a SAP system. Off-stack testin
 
 `mutation-pr.yml` runs on every `pull_request`, including changes confined to tests. It replaces the scheduled Unit report. **New surviving ABAP mutants** compares the event's base SHA with GitHub's proposed merge commit. Two separate runners each execute `npm run mutation:icf -- --full`. Both use Node 26.14.0, `npm ci` with the base lockfile, the base Stryker configuration, open-abap commits and combined runner. Only `src/` and `__test/` vary. Toolchain changes take effect on the next base. For the installation PR only, bases without the comparator use the proposed comparator, tests and baseline-exporting runner. The jobs use read-only contents access, no persisted checkout credentials and no secrets.
 
-Open **Actions → mutation-pr → the run → Summary**. The comparison shows the new survivors first, then test counts and scores for ABAP Unit, ICF and their union on both revisions. Each score divides kills by compilable mutants, including uncovered code. The file table shows all three scores and combined counts. Expand a file to see every ID, line, operator, replacement and all three statuses. Expand **Base** for the same breakdown on the base revision. The comparison step log also contains the full report if it exceeds GitHub's 1 MiB summary limit.
+Open **Actions → mutation-pr → the run → Summary**. The comparison links both artifacts and shows base, PR and delta for ABAP Unit, ICF and the combined result. Scores divide kills by compilable mutants, including uncovered code. The summary lists up to 20 findings per category. The comparison step log lists every finding.
 
 The final job reads the `mutation-base` and `mutation-pr` artifacts on a fresh runner. For the interactive report, download either artifact from a trusted run, extract it and open **`mutation.html`**. The ABAP source view, mutator overview and filters use the combined outcomes. The Tests tab links Unit kills and the specific failing ICF scenarios. The artifact also contains the original Unit JSON, combined JSON, ICF baseline, mapping and preparation manifest.
 
@@ -33,7 +33,10 @@ A failed measurement, preparation warning, invalid baseline, missing mapping, in
 
 ICF runs every mutant its baseline reaches, even when Unit has already killed it. Only compile errors have `NotRun` in the ICF column. A kill by either or both suites counts once. The engine identifies a mutation by object, code unit, operator, statement, original text, replacement and occurrence index. Inserting lines above a method preserves IDs. Editing the statement can create a new ID; inserting identical statements can change their occurrence order.
 
-Every combined `Survived` ID absent from the base or previously in another state fails individually, even if the total falls. Existing survivors can stay. Each finding lists the PR file and line, ID, operator, replacement (`""` means deletion), previous status and suite outcomes. Add a meaningful assertion or simplify the code. For an unavoidable equivalent mutation, document **each ID** in the PR with its original and replacement, why no observable behavior changes, and evidence. Distinguish runtime limitations from equivalence. Require explicit maintainer review of each case. The check stays red: no PR allowlist, inline Stryker suppression or automatic waiver. Any exceptional bypass must follow the repository's existing authorization and review process.
+- **Blocking:** Each new combined `Survived` ID fails individually, including `Killed → Survived` and `NoCoverage → Survived`. This includes tests that reach previously uncovered code without detecting the mutation. Other kills cannot offset it. Existing survivors can stay.
+- **Also blocking:** `Killed → NoCoverage` means both suites now miss a previously detected mutation. The summary lists these lost detections separately. A removed mutation has no PR result and does not block the check.
+
+Each finding lists the PR file and line, ID, operator, replacement (`""` means deletion), previous status and suite outcomes. Add a meaningful assertion or simplify the code. For an unavoidable equivalent mutation, document **each ID** in the PR with its original and replacement, why no observable behavior changes, and evidence. Distinguish runtime limitations from equivalence. Require explicit maintainer review of each case. The check stays red: no PR allowlist, inline Stryker suppression or automatic waiver. Any exceptional bypass must follow the repository's existing authorization and review process.
 
 ### Reproduce locally
 
@@ -48,7 +51,7 @@ for side in base pr; do
   mkdir "$work/$side"
   git archive "$base" | tar -x -C "$work/$side"
   if [[ ! -f "$work/$side/scripts/mutation-check.mjs" ]]; then
-    git archive "$pr" scripts/{icf-mutant,mutation-icf,mutation-html,mutation-check}.mjs | tar -x -C "$work/$side"
+    git archive "$pr" scripts/{mutation-icf,mutation-html,mutation-check}.mjs | tar -x -C "$work/$side"
   fi
   if [[ $side == pr ]]; then
     rm -rf "$work/pr/src" "$work/pr/__test"

@@ -221,7 +221,7 @@ npm run mutation -- --since main    # only methods changed since main, and objec
 npx stryker-abap survivors          # undetected mutants of the last run, with the tests that cover them
 ```
 
-The [pull request check](cicd.md#pull-request-mutation-check) publishes the full ABAP Unit, ICF and combined results in the workflow run summary and compares individual survivors. Mutation testing runs separately from `npm test`.
+The [pull request check](cicd.md#pull-request-mutation-check) compares individual survivors. The workflow summary shows ABAP Unit, ICF and combined deltas and links both interactive reports. Mutation testing runs separately from `npm test`.
 
 **Reading the result:**
 
@@ -250,7 +250,7 @@ Test inventories follow the checkout automatically. Adding, renaming or removing
 - **ABAP Unit:** The runner uses `@abaplint/core` to parse `*.clas.testclasses.abap` in the input folders selected by `abap_transpile.json`, respecting its include and exclude filters. It compares the global class, local test class and `FOR TESTING` method names with the Unit report, including methods inherited within the same test include. A missing or unexpected name is reported even if the total count stays the same.
 - **ICF:** The baseline runs the shim scenarios with every original ABAP branch enabled. Each registered test and suite must finish. Every mutant run must match the baseline's ordered suite names and suite-qualified test names. Empty runs and skipped, cancelled or pending tests are rejected. A scenario absent from registration in the baseline and all reruns cannot be detected by this comparison.
 
-The runner also checks ABAP source locations, loaded mutation IDs and HTTP class coverage. It then switches one mapped guard at a time for mutants reached by ICF that Unit did not kill. Up to four fresh Node processes run concurrently, each with its own runtime, in-memory database and OS-assigned port.
+The runner also checks ABAP source locations, loaded mutation IDs and HTTP class coverage. It switches one mapped guard at a time for mutants reached by ICF. The default mode skips Unit kills. Up to four fresh Node processes run concurrently, each with its own runtime, in-memory database and OS-assigned port.
 
 `summary` counts outcomes by suite and overall. Each `mutants` entry has the original ABAP `file` and `location`, a shared `id`, `unit` and `icf` outcomes, and one combined `status`. `NotRun` means Unit already killed a covered mutant or compilation failed. ICF kills include failing test names. A kill by either suite wins; otherwise a reached mutant survives and an unreached one has `NoCoverage`. Count `CompileError` separately.
 

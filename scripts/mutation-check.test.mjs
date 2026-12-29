@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { filterReport, summaryData } from '@abap/stryker-plugin';
 import { AbapProject, findMutations, identifyMutations } from '@abap/stryker-engine';
-import { describeFinding, loadReport, newSurvivors, renderSummary, validateReport } from './mutation-check.mjs';
+import { compare, describeFinding, loadReport, newSurvivors, renderSummary, validateReport } from './mutation-check.mjs';
 import { combined } from './mutation-results.mjs';
 
 test('engine IDs survive line shifts and distinguish identical operators on one line', () => {
@@ -54,22 +54,28 @@ test('validate the actual checkout and count each kill once', async () => {
   const kills = result.mutants.filter(m => m.unit === 'Killed' || m.icf === 'Killed');
   assert.equal(result.summary.combined.Killed ?? 0, kills.length);
   assert.equal(result.summary.icf.NotRun ?? 0, result.summary.combined.CompileError ?? 0);
-  const summary = renderSummary(result, result, []);
-  const ids = [...summary.matchAll(/<code>([a-f0-9]{12})<\/code>/g)].map(match => match[1]);
-  assert.deepEqual(ids.sort(), result.mutants.flatMap(m => [m.id, m.id]).sort());
+  const summary = renderSummary(result, result, compare(result, result));
+  assert(!result.mutants.some(m => summary.includes(m.id)));
+  assert.match(summary, /0\.00 pp/);
 });
 
-test('show independent scores, shared kills and escaped per-file details in the run', () => {
+test('NoCoverage to Survived and Killed to NoCoverage each block independently', () => {
   const row = { file: 'src/example.abap', location: { start: { line: 9 } }, mutator: 'Example.Change',
-    replacement: 'a|b</details>', id: '111', unit: 'Killed', icf: 'Killed', status: 'Killed' };
-  const report = { tests: 1, testClasses: 1, icfTests: 1, classes: 1,
-    mutants: [row, { ...row, id: '222', unit: 'NoCoverage', icf: 'Survived', status: 'Survived' }],
-    summary: { unit: { Killed: 1, NoCoverage: 1 }, icf: { Killed: 1, Survived: 1 }, combined: { Killed: 1, Survived: 1 } } };
-  const text = renderSummary(report, report, []);
-  assert.match(text, /Unit alone: 0 · ICF alone: 0 · Both: 1/);
-  assert.match(text, /src\/example.abap<\/code> \| 50.0% \| 50.0% \| 50.0% \| 1 \| 1 \| 0 \| 0/);
-  assert.match(text, /222<\/code> \| NoCoverage \| Survived \| \*\*Survived\*\*/);
-  assert.match(text, /a&#124;b&#60;\/details&#62;/);
+    replacement: '', unit: 'NoCoverage', icf: 'NoCoverage', status: 'NoCoverage' };
+  const base = [{ ...row, id: 'a' }, { ...row, id: 'b', icf: 'Killed', status: 'Killed' }];
+  const pr = [{ ...row, id: 'a', unit: 'Survived', status: 'Survived' }, { ...row, id: 'b' }];
+  for (const m of pr) assert.equal(compare({ mutants: base }, { mutants: [m] }).failed, true);
+  assert.equal(compare({ mutants: base }, { mutants: [] }).failed, false);
+  const report = mutants => ({ tests: 1, testClasses: 1, icfTests: 1, classes: 1, mutants,
+    summary: { unit: {}, icf: {}, combined: mutants === base ? { Killed: 1, NoCoverage: 1 } : { Survived: 1, NoCoverage: 1 } } });
+  const result = compare(report(base), report(pr));
+  assert.deepEqual(result.survivors.map(m => m.id), ['a']);
+  assert.deepEqual(result.lost.map(m => m.id), ['b']);
+  const text = renderSummary(report(base), report(pr), result);
+  assert.match(text, /2 blocking findings/);
+  assert.match(text, /Combined \| 50.00 → 0.00 \(-50.00 pp\) \| 1 → 0 \(-1\) \| 0 → 1 \(\+1\)/);
+  assert.match(text, /New survivors: 1\s+src\/example.abap:9 a .*NoCoverage .*-> Survived/);
+  assert.match(text, /Killed → NoCoverage: 1\s+src\/example.abap:9 b .*ICF: Killed.*-> NoCoverage/);
 });
 
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
