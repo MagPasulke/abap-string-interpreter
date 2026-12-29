@@ -1,4 +1,6 @@
-"! Runs on SAP only: behavior pools are excluded from the transpiled Unit tests
+" Runs on SAP only: behavior pools are excluded from the transpiled Unit tests
+
+"! Tests the global authorization of the behavior pool
 CLASS ltcl_global_authorization DEFINITION FINAL FOR TESTING
   DURATION SHORT
   RISK LEVEL HARMLESS.
@@ -92,6 +94,97 @@ CLASS ltcl_global_authorization IMPLEMENTATION.
                          field    = `ZASIS_CKEY`
                          activity = `06` ).
     assert_allowed( delete = abap_true ).
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+"! Tests the access control ZASIS_AC_CONFIG
+CLASS ltcl_display_authorization DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    CLASS-DATA environment TYPE REF TO if_cds_test_environment.
+
+    CLASS-METHODS class_setup.
+    CLASS-METHODS class_teardown.
+    METHODS setup.
+
+    METHODS ruleset_auth_shows_nothing FOR TESTING.
+    METHODS shows_only_authorized_key FOR TESTING.
+    METHODS display_requires_03 FOR TESTING.
+
+    METHODS given_authorization
+      IMPORTING
+        object   TYPE string
+        field    TYPE string
+        value    TYPE string
+        activity TYPE string.
+
+    METHODS assert_visible_keys
+      IMPORTING
+        exp TYPE string_table.
+ENDCLASS.
+
+CLASS ltcl_display_authorization IMPLEMENTATION.
+
+  METHOD class_setup.
+    environment = cl_cds_test_environment=>create( i_for_entity = 'ZASIS_I_CONFIG' ).
+  ENDMETHOD.
+
+  METHOD class_teardown.
+    environment->destroy( ).
+  ENDMETHOD.
+
+  METHOD setup.
+    DATA config_rows TYPE STANDARD TABLE OF zasis_config WITH EMPTY KEY.
+    environment->clear_doubles( ).
+    environment->get_access_control_double( )->disable_access_control( ).
+    config_rows = VALUE #( ( client = sy-mandt config_key = 'BULK_MAX' )
+                           ( client = sy-mandt config_key = 'OTHER' ) ).
+    environment->insert_test_data( config_rows ).
+  ENDMETHOD.
+
+  METHOD given_authorization.
+    DATA(authorizations) = cl_cds_test_data=>create_access_control_data( VALUE #(
+      ( object = object authorizations = VALUE #( ( VALUE #(
+        ( fieldname = 'ACTVT' fieldvalues = VALUE #( ( lower_value = activity ) ) )
+        ( fieldname = field fieldvalues = VALUE #( ( lower_value = value ) ) ) ) ) ) ) ) ).
+    environment->get_access_control_double( )->enable_access_control( authorizations ).
+  ENDMETHOD.
+
+  METHOD assert_visible_keys.
+    SELECT configkey FROM zasis_i_config ORDER BY configkey INTO TABLE @DATA(configs).
+    IF sy-subrc <> 0.
+      CLEAR configs.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( act = VALUE string_table( FOR config IN configs ( |{ config-configkey }| ) )
+                                        exp = exp ).
+  ENDMETHOD.
+
+  METHOD ruleset_auth_shows_nothing.
+    given_authorization( object   = `ZASIS_GRL`
+                         field    = `ZASIS_RULE`
+                         value    = `*`
+                         activity = `*` ).
+    assert_visible_keys( VALUE #( ) ).
+  ENDMETHOD.
+
+  METHOD shows_only_authorized_key.
+    given_authorization( object   = `ZASIS_CFG`
+                         field    = `ZASIS_CKEY`
+                         value    = `BULK_MAX`
+                         activity = `03` ).
+    assert_visible_keys( VALUE #( ( `BULK_MAX` ) ) ).
+  ENDMETHOD.
+
+  METHOD display_requires_03.
+    given_authorization( object   = `ZASIS_CFG`
+                         field    = `ZASIS_CKEY`
+                         value    = `*`
+                         activity = `02` ).
+    assert_visible_keys( VALUE #( ) ).
   ENDMETHOD.
 
 ENDCLASS.
