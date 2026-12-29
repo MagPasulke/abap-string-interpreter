@@ -17,6 +17,7 @@ async function run(id) {
 
 const baseline = await run();
 validateRun(baseline, validIds);
+writeFileSync('reports/mutation/icf-baseline.json', JSON.stringify(baseline, null, 2));
 const covered = new Set(baseline.hits);
 for (const name of ['ZASIS_CL_HTTP_HANDLER', 'ZASIS_CL_HTTP_HANDLER_CORE', 'ZASIS_CL_HTTP_ERROR_RESPONSE']) {
   if (!mapping.mutants.some(m => m.objectName === name && covered.has(m.id))) throw Error(`ICF missed ${name}`);

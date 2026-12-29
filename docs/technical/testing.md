@@ -221,7 +221,7 @@ npm run mutation -- --since main    # only methods changed since main, and objec
 npx stryker-abap survivors          # undetected mutants of the last run, with the tests that cover them
 ```
 
-**It is a report, not a gate:** there is no threshold, it is not part of `npm test`, and no pull request check runs it. A GitHub Actions workflow runs it weekly, see [CI/CD](cicd.md#mutation-testing-workflow-mutationyml).
+The [weekly and manual workflow](cicd.md#mutation-testing-workflow-mutationyml) publishes this Unit report without a threshold. The [pull request check](cicd.md#pull-request-mutation-check) compares individual survivors after combining Unit and ICF. Neither runs as part of `npm test`.
 
 **Reading the result:**
 
@@ -238,6 +238,7 @@ npm ci
 npm run mutation:icf
 node --test scripts/mutation-results.test.mjs  # aggregation and failure checks
 node --test scripts/mutation-report.test.mjs   # verify generated reports and an ICF-only kill
+node --test scripts/mutation-check.test.mjs    # verify identity, transitions and report integrity
 ```
 
 Use Node.js 26. Run one mutation command at a time per checkout: the commands share `.stryker-abap/` and `reports/mutation/`. The combined command first regenerates the full Unit report. It leaves `mutation.html` and `mutation.json` as Unit-only results and writes `reports/mutation/combined.json` locally. No SAP connection or separate `npm run unit` build is needed.

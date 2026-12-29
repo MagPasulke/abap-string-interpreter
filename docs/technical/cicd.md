@@ -29,6 +29,44 @@ The CI workflow intentionally does not connect to a SAP system. Off-stack testin
 
 **Purpose:** A report to find weak ABAP Unit tests. Surviving mutants do not fail the run, and no pull request waits for it. See [Testing](testing.md#mutation-testing) for how to read the report.
 
+## Pull request mutation check
+
+`mutation-pr.yml` runs on every `pull_request`, including changes confined to tests. **New surviving ABAP mutants** compares the event's base SHA with GitHub's proposed merge commit. Two separate runners each execute the full `npm run mutation:icf`. Both use Node 26.14.0, `npm ci` with the base lockfile, the base Stryker configuration, open-abap commits and combined runner. Only `src/` and `__test/` vary. Toolchain changes take effect on the next base. For the installation PR only, bases without the comparator use the proposed comparator, tests and baseline-exporting runner. The jobs use read-only contents access, no persisted checkout credentials and no secrets.
+
+The final job reads the `mutation-base` and `mutation-pr` artifacts on a fresh runner. Each contains the Unit HTML and JSON, combined JSON, ICF baseline, mapping and preparation manifest. A failed measurement, preparation warning, invalid baseline, missing mapping, incomplete suite or inconsistent result fails the check. The checker enumerates mutation candidates from each revision's ABAP using the pinned engine before checking the mapping, including compile errors. This catches omitted classes without fixing a minimum mutant count. Removing redundant code can legitimately reduce the total.
+
+The summary shows test, class and mutant counts, separate Unit and ICF results, and combined outcomes. See `combined.json` for which suite killed each ID. A Unit survivor killed by ICF counts as one kill. The engine identifies a mutation by object, code unit, operator, statement, original text, replacement and occurrence index. Inserting lines above a method preserves IDs. Editing the statement can create a new ID; inserting identical statements can change their occurrence order.
+
+Every combined `Survived` ID absent from the base or previously in another state fails individually, even if the total falls. Existing survivors can stay. Each finding lists the PR file and line, ID, operator, replacement (`""` means deletion), previous status and suite outcomes. Add a meaningful assertion or simplify the code. For an unavoidable equivalent mutation, document **each ID** in the PR with its original and replacement, why no observable behavior changes, and evidence. Distinguish runtime limitations from equivalence. Require explicit maintainer review of each case. The check stays red: no PR allowlist, inline Stryker suppression or automatic waiver. Any exceptional bypass must follow the repository's existing authorization and review process.
+
+### Reproduce locally
+
+Use Node 26.14.0 and trusted revisions only. From a checkout containing the checker, set `base` to the base SHA and `pr` to the proposed merge SHA (or use `HEAD` for a branch current with its base). The example uses the base toolchain for both runs, with the same installation fallback as CI. It requires Git, Bash and network access to the pinned dependencies.
+
+```bash
+set -euo pipefail
+base=origin/main
+pr=HEAD
+work=$(mktemp -d)
+for side in base pr; do
+  mkdir "$work/$side"
+  git archive "$base" | tar -x -C "$work/$side"
+  if [[ ! -f "$work/$side/scripts/mutation-check.mjs" ]]; then
+    git archive "$pr" scripts/mutation-icf.mjs scripts/mutation-check.mjs | tar -x -C "$work/$side"
+  fi
+  if [[ $side == pr ]]; then
+    rm -rf "$work/pr/src" "$work/pr/__test"
+    git archive "$pr" src __test | tar -x -C "$work/pr"
+  fi
+  (cd "$work/$side" && npm ci && npm run mutation:icf)
+done
+node "$work/base/scripts/mutation-check.mjs" "$work/base" "$work/pr"
+```
+
+### Require the check on `main`
+
+After a successful run, a maintainer can edit the active `main` ruleset under **Settings → Rules → Rulesets** (or the protection rule under **Settings → Branches**). Enable **Require status checks to pass**, add **New surviving ABAP mutants** from GitHub Actions and save. Require up-to-date branches to refresh the base before merging. Select the final comparison job; the two measurements alone do not enforce the policy. Require review of workflow and checker changes as well, since a PR can edit its own workflow. Adding the workflow does not change repository settings.
+
 ---
 
 ## Release Workflow (`release-please.yml`)

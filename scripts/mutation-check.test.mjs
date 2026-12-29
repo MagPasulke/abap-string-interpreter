@@ -1,0 +1,96 @@
+// Run after npm run mutation:icf. Corrupt copies of real results so the tests
+// follow the runner's inventories, including changes to tests alone.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { AbapProject, findMutations, identifyMutations } from '@abap/stryker-engine';
+import { describeFinding, loadReport, newSurvivors, validateReport } from './mutation-check.mjs';
+import { combined } from './mutation-results.mjs';
+
+test('engine IDs survive line shifts and distinguish identical operators on one line', () => {
+  function mutations(padding) {
+    const project = AbapProject.fromFiles([{ path: 'src/zcl_example.clas.abap', content: `
+      CLASS zcl_example DEFINITION PUBLIC. PUBLIC SECTION. METHODS run. ENDCLASS.
+      CLASS zcl_example IMPLEMENTATION.${padding}
+        METHOD run. IF 1 = 2 OR 1 = 2. RETURN. ENDIF. ENDMETHOD.
+      ENDCLASS.` }]);
+    return identifyMutations(findMutations(project)).filter(m => m.operator === 'EqualityNegation');
+  }
+  const before = mutations('');
+  const after = mutations('\n\n');
+  assert.equal(before.length, 2);
+  assert.equal(before[0].range.start.line, before[1].range.start.line);
+  assert.notEqual(before[0].id, before[1].id);
+  assert.equal(after[0].range.start.line, before[0].range.start.line + 2);
+  assert.deepEqual(after.map(m => m.id), before.map(m => m.id));
+  const base = before.map((m, i) => ({ ...m, status: i ? 'Killed' : 'Survived' }));
+  const pr = after.map(m => ({ ...m, status: 'Survived' })).reverse();
+  assert.deepEqual(newSurvivors(base, pr).map(m => m.id), [before[1].id]);
+});
+
+test('a net decrease still fails for every new, previously killed or uncovered survivor', () => {
+  const survived = id => ({ id, status: 'Survived' });
+  const base = [1, 2, 3, 4, 5].map(survived).concat([
+    { id: 6, status: 'Killed', unit: 'Survived', icf: 'Killed' }, { id: 7, status: 'NoCoverage' },
+  ]);
+  const pr = [1, 6, 7, 8].map(survived).concat({ id: 2, status: 'Killed' });
+  assert.deepEqual(newSurvivors(base, pr).map(m => [m.id, m.previous?.status]),
+    [[6, 'Killed'], [7, 'NoCoverage'], [8, undefined]]);
+  assert.deepEqual(newSurvivors(base, [survived(1)]), []);
+  const finding = newSurvivors(base, [{ ...survived(6), unit: 'Survived', icf: 'NoCoverage',
+    file: 'foo.abap', location: { start: { line: 42 } }, mutator: 'AbapClear.ClearRemoval', replacement: '' }])[0];
+  assert.match(describeFinding(finding), /foo.abap:42 6 AbapClear.ClearRemoval replacement="" Killed .*ICF: Killed/);
+});
+
+test('an ICF kill of a Unit survivor is not a new survivor', () => {
+  const row = { id: 'example', unit: 'Survived', icf: 'Killed', status: combined('Survived', 'Killed') };
+  assert.deepEqual(newSurvivors([], [row]), []);
+});
+
+test('validate the actual checkout and count each kill once', async () => {
+  const result = await loadReport('.');
+  assert.deepEqual(newSurvivors(result.mutants, result.mutants), []);
+  const kills = result.mutants.filter(m => m.unit === 'Killed' || m.icf === 'Killed');
+  assert.equal(result.summary.combined.Killed ?? 0, kills.length);
+});
+
+const read = file => JSON.parse(readFileSync(file, 'utf8'));
+const data = {
+  unit: read('reports/mutation/mutation.json'), baseline: read('reports/mutation/icf-baseline.json'),
+  report: read('reports/mutation/combined.json'), mapping: read('.stryker-abap/mapping.json'), warnings: [],
+};
+const expected = [...data.mapping.mutants, ...data.mapping.compileErrors];
+
+test('reject omissions even when a class disappears from the mapping and both reports', () => {
+  const partial = structuredClone(data);
+  const name = partial.mapping.mutants[0].objectName;
+  const missing = new Set(expected.filter(m => m.objectName === name).map(m => m.id));
+  const keep = m => !missing.has(m.id);
+  partial.mapping.mutants = partial.mapping.mutants.filter(keep);
+  partial.mapping.compileErrors = partial.mapping.compileErrors.filter(keep);
+  partial.report.mutants = partial.report.mutants.filter(keep);
+  for (const file of Object.values(partial.unit.files)) file.mutants = file.mutants.filter(keep);
+  assert.throws(() => validateReport(partial, expected), /Missing mutation/);
+});
+
+test('reject incomplete or contradictory evidence even when complete claims success', () => {
+  validateReport(data, expected);
+  for (const change of [
+    d => { d.report.complete = false; },
+    d => { delete d.mapping; },
+    d => { d.warnings.push('Class left out'); },
+    d => { d.mapping.ignored.push(d.mapping.mutants[0]); },
+    d => { delete d.baseline; },
+    d => { d.baseline.counts.failed++; d.baseline.counts.passed--; d.baseline.failures.push({}); },
+    d => { d.report.icfTests.pop(); },
+    d => { d.report.mutants.pop(); },
+    d => { d.report.mutants[0] = d.report.mutants[1]; },
+    d => { d.report.summary.combined.Killed++; },
+    d => { delete d.report.mutants[0].icf; },
+    d => { d.report.mutants[0].status = 'Timeout'; },
+  ]) {
+    const copy = structuredClone(data);
+    change(copy);
+    assert.throws(() => validateReport(copy, expected), String(change));
+  }
+});
