@@ -31,3 +31,8 @@ list.txt
 /blob-report/
 /playwright/.cache/
 .DS_Store
+
+# Mutation testing (stryker-abap)
+.stryker-abap/
+.stryker-tmp/
+/reports/

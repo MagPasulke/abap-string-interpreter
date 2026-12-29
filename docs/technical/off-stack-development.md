@@ -24,6 +24,8 @@ The [abaplint transpiler](https://github.com/abaplint/transpiler) converts ABAP 
 
 Configuration: `abap_transpile.json` at the project root.
 
+The open-abap libraries in `libs` are pinned to a commit with `ref`, so that a change in a library cannot break the build or change test results unnoticed. Nothing updates these commits automatically: to update a library, enter the new full commit SHA and run `npm test`, `npm run icf-test` and `npm run mutation`.
+
 The transpiled output is written to `output/` (gitignored) and executed directly by Node.js. ABAP Unit test results are printed to stdout in the same format as running tests in SE80 or ADT.
 
 ### ABAP Runtime (`@abaplint/runtime`)
