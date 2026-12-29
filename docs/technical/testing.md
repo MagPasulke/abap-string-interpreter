@@ -130,7 +130,8 @@ mapped part of it. This can leave a branch untested or a result unchecked.
 After `npm run unit`, `npm run coverage` writes `coverage/coverage.md` and
 `coverage/coverage.json`. Use `--detail <file>` to locate missed lines. The
 [coverage workflow](../../.github/workflows/coverage.yml) publishes the table in
-the run summary and both files as an artifact.
+the run summary and both files as an artifact. Pull requests are also
+[compared with `main`](cicd.md#coverage-ratchet).
 
 ## Mutation testing
 
