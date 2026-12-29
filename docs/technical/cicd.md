@@ -23,6 +23,8 @@ The CI workflow intentionally does not connect to a SAP system. Off-stack testin
 
 ## Pull request mutation check
 
+**New surviving ABAP mutants** is an optional PR check. A failure shows up in red for reviewers. This check does not prevent merging, and no branch protection changes are needed.
+
 `mutation-pr.yml` runs on every `pull_request`, including changes confined to tests. It replaces the scheduled Unit report. **New surviving ABAP mutants** compares the event's base SHA with GitHub's proposed merge commit. Two separate runners each execute `npm run mutation:icf -- --full`. Both use Node 26.14.0, `npm ci` with the base lockfile, the base Stryker configuration, open-abap commits and combined runner. Only `src/` and `__test/` vary. Toolchain changes take effect on the next base. For the installation PR only, bases without the comparator use the proposed comparator, tests and baseline-exporting runner. The jobs use read-only contents access, no persisted checkout credentials and no secrets.
 
 Open **Actions → mutation-pr → the run → Summary**. The comparison links both artifacts and shows base, PR and delta for ABAP Unit, ICF and the combined result. Scores divide kills by compilable mutants, including uncovered code. The summary lists up to 20 findings per category. The comparison step log lists every finding.
@@ -33,10 +35,10 @@ A failed measurement, preparation warning, invalid baseline, missing mapping, in
 
 ICF runs every mutant its baseline reaches, even when Unit has already killed it. Only compile errors have `NotRun` in the ICF column. A kill by either or both suites counts once. The engine identifies a mutation by object, code unit, operator, statement, original text, replacement and occurrence index. Inserting lines above a method preserves IDs. Editing the statement can create a new ID; inserting identical statements can change their occurrence order.
 
-- **Blocking:** Each new combined `Survived` ID fails individually, including `Killed → Survived` and `NoCoverage → Survived`. This includes tests that reach previously uncovered code without detecting the mutation. Other kills cannot offset it. Existing survivors can stay.
-- **Also blocking:** `Killed → NoCoverage` means both suites now miss a previously detected mutation. The summary lists these lost detections separately. A removed mutation has no PR result and does not block the check.
+- **New survivors:** Each new combined `Survived` ID fails the check, including `Killed → Survived` and `NoCoverage → Survived`. Other kills cannot offset it. Existing survivors can stay.
+- **Lost detections:** `Killed → NoCoverage` also fails the check. Both suites now miss a previously detected mutation. The summary lists these cases separately. Removing a mutation does not trigger a failure.
 
-Each finding lists the PR file and line, ID, operator, replacement (`""` means deletion), previous status and suite outcomes. Add a meaningful assertion or simplify the code. For an unavoidable equivalent mutation, document **each ID** in the PR with its original and replacement, why no observable behavior changes, and evidence. Distinguish runtime limitations from equivalence. Require explicit maintainer review of each case. The check stays red: no PR allowlist, inline Stryker suppression or automatic waiver. Any exceptional bypass must follow the repository's existing authorization and review process.
+Each finding lists the PR file and line, ID, operator, replacement (`""` means deletion), previous status and suite outcomes. Add a meaningful assertion or simplify the code. For an unavoidable equivalent mutation, document **each ID** in the PR with its original and replacement, why no observable behavior changes, and evidence. Distinguish runtime limitations from equivalence. Review each case explicitly with a maintainer. The check stays red; there is no PR allowlist, inline Stryker suppression or automatic waiver.
 
 ### Reproduce locally
 
@@ -61,10 +63,6 @@ for side in base pr; do
 done
 node "$work/base/scripts/mutation-check.mjs" "$work/base" "$work/pr"
 ```
-
-### Require the check on `main`
-
-After a successful run, a maintainer can edit the active `main` ruleset under **Settings → Rules → Rulesets** (or the protection rule under **Settings → Branches**). Enable **Require status checks to pass**, add **New surviving ABAP mutants** from GitHub Actions and save. Require up-to-date branches to refresh the base before merging. Select the final comparison job; the two measurements alone do not enforce the policy. Require review of workflow and checker changes as well, since a PR can edit its own workflow. Adding the workflow does not change repository settings.
 
 ---
 

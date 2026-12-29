@@ -106,7 +106,7 @@ export function compare(base, pr) {
 }
 
 export function renderSummary(base, pr, { survivors, lost }, limit = Infinity) {
-  const lines = [`## ABAP mutation check: ${survivors.length + lost.length} blocking findings`, '',
+  const lines = [`## ABAP mutation check: ${survivors.length + lost.length} findings`, '',
     'Base → PR (Δ). Score = killed / compilable mutants. Score changes are in percentage points.', '',
     '| Suite | Score (%) | Killed | Survived | NoCoverage | CompileError | NotRun |',
     '|---|---:|---:|---:|---:|---:|---:|'];

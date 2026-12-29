@@ -59,7 +59,7 @@ test('validate the actual checkout and count each kill once', async () => {
   assert.match(summary, /0\.00 pp/);
 });
 
-test('NoCoverage to Survived and Killed to NoCoverage each block independently', () => {
+test('NoCoverage to Survived and Killed to NoCoverage each fail the check independently', () => {
   const row = { file: 'src/example.abap', location: { start: { line: 9 } }, mutator: 'Example.Change',
     replacement: '', unit: 'NoCoverage', icf: 'NoCoverage', status: 'NoCoverage' };
   const base = [{ ...row, id: 'a' }, { ...row, id: 'b', icf: 'Killed', status: 'Killed' }];
@@ -72,7 +72,7 @@ test('NoCoverage to Survived and Killed to NoCoverage each block independently',
   assert.deepEqual(result.survivors.map(m => m.id), ['a']);
   assert.deepEqual(result.lost.map(m => m.id), ['b']);
   const text = renderSummary(report(base), report(pr), result);
-  assert.match(text, /2 blocking findings/);
+  assert.match(text, /ABAP mutation check: 2 findings/);
   assert.match(text, /Combined \| 50.00 → 0.00 \(-50.00 pp\) \| 1 → 0 \(-1\) \| 0 → 1 \(\+1\)/);
   assert.match(text, /New survivors: 1\s+src\/example.abap:9 a .*NoCoverage .*-> Survived/);
   assert.match(text, /Killed → NoCoverage: 1\s+src\/example.abap:9 b .*ICF: Killed.*-> NoCoverage/);

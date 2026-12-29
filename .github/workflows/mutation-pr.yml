@@ -59,7 +59,7 @@ jobs:
   compare:
     name: New surviving ABAP mutants
     needs: measure
-    # A skipped required job would count as success if either measurement failed.
+    # Show a failed comparison when either measurement fails instead of skipping it.
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
