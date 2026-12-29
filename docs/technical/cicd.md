@@ -21,7 +21,8 @@ merge box shows which requirements remain unmet.
 
 The [CI workflow](../../.github/workflows/ci.yml) runs `npm test` for ABAP
 linting, TypeScript checks on project scripts and transpiled ABAP Unit tests. It
-then runs `npm run icf-test` to check the HTTP contract across components. These
+then runs `npm run icf-test` to check the HTTP contract across components and
+`npm run sap-slot-test` to check the [SAP slot](../agents/sap-slot.md) tool. These
 [off-stack checks](off-stack-development.md) leave native runtime and deployment
 validation to SAP.
 

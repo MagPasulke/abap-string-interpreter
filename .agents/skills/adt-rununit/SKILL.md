@@ -22,9 +22,9 @@ Use the built-in `adt_rununit` custom tool (provided by the local OpenCode V2 pl
 
 ## When to use
 
-Only when the user explicitly requests running unit tests on SAP. Typical scenarios:
+Typical scenarios:
 - After syncing code to SAP via `adt_gitpull`, user says "run tests" or "run unit tests"
 - User wants to verify a specific class passes tests: "run tests for ZASIS_CL_INTERPRETER"
 - Final verification before merging a PR
 
-**Never call autonomously.** Always wait for user trigger.
+**Only while you hold the SAP slot**, see [SAP slot](../../../docs/agents/sap-slot.md). Run `npm run -s sap-slot -- renew` before each call and continue only on exit code 0.

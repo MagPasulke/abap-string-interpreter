@@ -29,11 +29,7 @@ Findings are returned without severity interpretation. Priority is a ranking (1=
 - Can also be triggered via `adt_gitpull(checkErrors=true)` which chains this check after pull
 - When debugging activation failures on the SAP system
 
-**Never call autonomously.** Always wait for user trigger.
-
-## Important: Chat mode only
-
-This tool (and `adt_gitpull`, `adt_rununit`) must **only be used in interactive chat mode** — never in autonomous/background agent runs.
+**Only while you hold the SAP slot**, see [SAP slot](../../../docs/agents/sap-slot.md). Run `npm run -s sap-slot -- renew` before each call and continue only on exit code 0.
 
 ## Prerequisites
 

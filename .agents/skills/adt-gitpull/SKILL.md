@@ -27,18 +27,12 @@ Use the built-in `adt_gitpull` custom tool (provided by the local OpenCode V2 pl
 
 ## When to use
 
-Only when the user explicitly requests a sync to SAP. Typical scenarios:
+Typical scenarios:
 - After merging a PR into `main`, user says "sync to SAP" or "pull to SAP"
 - User wants to test a feature branch on the SAP system before merging
 - User wants to verify ABAP Unit tests on the system after pushing changes
 
-**Never call autonomously.** Always wait for user trigger.
-
-## Important: Chat mode only
-
-This tool (and `adt_rununit`) must **only be used in interactive chat mode** — never in autonomous/background agent runs. When using in chat mode:
-- Always wait for user confirmation before calling
-- After calling, wait for the user to confirm the result on the SAP side before proceeding with further steps
+**Only while you hold the SAP slot**, see [SAP slot](../../../docs/agents/sap-slot.md). Run `npm run -s sap-slot -- renew` before each call and continue only on exit code 0.
 
 ## Prerequisites
 
