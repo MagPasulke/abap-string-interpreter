@@ -20,6 +20,8 @@ CLASS ltcl_config DEFINITION FINAL FOR TESTING
     METHODS valid_value_is_used FOR TESTING.
     METHODS smallest_value_is_used FOR TESTING.
     METHODS padded_value_is_used FOR TESTING.
+    METHODS input_limits_fall_back FOR TESTING.
+    METHODS input_limits_are_used FOR TESTING.
 
     METHODS given_bulk_max_items
       IMPORTING
@@ -99,6 +101,30 @@ CLASS ltcl_config IMPLEMENTATION.
   METHOD padded_value_is_used.
     given_bulk_max_items( '  7' ).
     assert_bulk_max_items( 7 ).
+  ENDMETHOD.
+
+  METHOD input_limits_fall_back.
+    cl_abap_unit_assert=>assert_equals( act = cut->get_body_max_length( )
+                                        exp = zasis_constants=>input_limit-body_length ).
+    cl_abap_unit_assert=>assert_equals( act = cut->get_string_max_length( )
+                                        exp = zasis_constants=>input_limit-string_length ).
+    cl_abap_unit_assert=>assert_equals( act = cut->get_context_max_entries( )
+                                        exp = zasis_constants=>input_limit-context_entries ).
+  ENDMETHOD.
+
+  METHOD input_limits_are_used.
+    DATA config_rows TYPE STANDARD TABLE OF zasis_config WITH EMPTY KEY.
+    config_rows = VALUE #( ( config_key = 'BODY_MAX'  config_value = '11' )
+                           ( config_key = 'INPUT_MAX' config_value = '22' )
+                           ( config_key = 'CTX_MAX'   config_value = '33' ) ).
+    sql_environment->insert_test_data( config_rows ).
+
+    cl_abap_unit_assert=>assert_equals( act = cut->get_body_max_length( )
+                                        exp = 11 ).
+    cl_abap_unit_assert=>assert_equals( act = cut->get_string_max_length( )
+                                        exp = 22 ).
+    cl_abap_unit_assert=>assert_equals( act = cut->get_context_max_entries( )
+                                        exp = 33 ).
   ENDMETHOD.
 
 ENDCLASS.

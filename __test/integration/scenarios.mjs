@@ -20,6 +20,7 @@ export function sharedTests(...args) {
   methodTests(...args);
   errorFormatTests(...args);
   bulkTests(...args);
+  inputLimitTests(...args);
 }
 
 function postExecutionTests(describe, it, assert, request, ruleSetId) {
@@ -110,7 +111,7 @@ function postExecutionTests(describe, it, assert, request, ruleSetId) {
     });
 
     it('Unknown RuleSet returns 400 with error code', async () => {
-      const { status, body } = await request('POST', '/ruleSetExecution/UNKNOWN_RULESET_XYZ', {
+      const { status, body } = await request('POST', '/ruleSetExecution/UNKNOWN_RS', {
         body: { string_to_be_interpreted: 'test' },
       });
       assert.equal(status, 400);
@@ -388,7 +389,7 @@ function getTests(describe, it, assert, request, ruleSetId) {
     });
 
     it('Unknown RuleSet returns 400 with structured error', async () => {
-      const { status, body } = await request('GET', '/ruleSet/UNKNOWN_RULESET_XYZ');
+      const { status, body } = await request('GET', '/ruleSet/UNKNOWN_RS');
       assert.equal(status, 400);
       assert.ok(body.ERROR || body.error, 'Expected error envelope');
       const error = body.ERROR || body.error;
@@ -460,7 +461,7 @@ function exportTests(describe, it, assert, request, ruleSetId) {
     });
 
     it('Unknown RuleSet returns 400 with structured error', async () => {
-      const { status, body } = await request('GET', '/ruleSetExport/UNKNOWN_RULESET_XYZ');
+      const { status, body } = await request('GET', '/ruleSetExport/UNKNOWN_RS');
       assert.equal(status, 400);
       assert.ok(body.ERROR || body.error, 'Expected error envelope');
       const error = body.ERROR || body.error;
@@ -562,6 +563,94 @@ function errorFormatTests(describe, it, assert, request, ruleSetId) {
       assert.equal(typeof body, 'object', 'Error response must be parseable JSON (Content-Type: application/json)');
       const error = getError(body);
       assert.ok(error, 'Expected error envelope in parsed JSON');
+    });
+
+  });
+}
+
+// Expects the default limits, i.e. no rows for BODY_MAX, INPUT_MAX and CTX_MAX in zasis_config
+function inputLimitTests(describe, it, assert, request, ruleSetId) {
+  describe('Input limits', () => {
+    const url = `/ruleSetExecution/${ruleSetId}`;
+    const contextOf = (n) => Array.from({ length: n }, (_, i) => ({ ctx_key: `key-${i + 1}`, value: 'x' }));
+    // Pads an unknown (ignored) field, so that only the body size changes
+    const bodyOfLength = (length, content) => {
+      const empty = JSON.stringify({ ...content, padding: '' });
+      return JSON.stringify({ ...content, padding: 'x'.repeat(length - empty.length) });
+    };
+    const assertLimitError = ({ status, body }, code, limit) => {
+      assert.equal(status, 400);
+      const error = getError(body);
+      assert.ok(error, 'Expected error envelope');
+      assert.equal(error.code, code);
+      assert.equal(error.status, '400');
+      assert.ok(error.message.replace(/[.,]/g, '').includes(limit), `Message should name the maximum ${limit}`);
+    };
+
+    const tooLongId = ruleSetId.padEnd(13, 'X');
+
+    it('Too long RuleSet ID returns 400 with ZASIS_MSGS/026 on all routes', async () => {
+      const body = { string_to_be_interpreted: 'x' };
+      assertLimitError(await request('GET', `/ruleSet/${tooLongId}`), 'ZASIS_MSGS/026', '12');
+      assertLimitError(await request('GET', `/ruleSetExport/${tooLongId}`), 'ZASIS_MSGS/026', '12');
+      assertLimitError(await request('POST', `/ruleSetExecution/${tooLongId}`, { body }), 'ZASIS_MSGS/026', '12');
+      assertLimitError(await request('POST', `/ruleSetExecution/${tooLongId}/bulk`, { body: { items: [{ id: 'a', ...body }] } }), 'ZASIS_MSGS/026', '12');
+    });
+
+    it('RuleSet ID with 12 characters is looked up', async () => {
+      const { status, body } = await request('GET', '/ruleSet/NO_SUCH_RS_1');
+      assert.equal(status, 400);
+      assert.equal(getError(body).code, 'ZASIS_MSGS/007');
+    });
+
+    it('Body above 1,000,000 characters returns 400 with ZASIS_MSGS/027', async () => {
+      const content = { string_to_be_interpreted: 'x' };
+      assertLimitError(await request('POST', url, { body: bodyOfLength(1000001, content) }), 'ZASIS_MSGS/027', '1000000');
+    });
+
+    it('Bulk body above 1,000,000 characters returns 400 with ZASIS_MSGS/027', async () => {
+      const content = { items: [{ id: 'a', string_to_be_interpreted: 'x' }] };
+      assertLimitError(await request('POST', `${url}/bulk`, { body: bodyOfLength(1000001, content) }), 'ZASIS_MSGS/027', '1000000');
+    });
+
+    it('Body with exactly 1,000,000 characters is accepted', async () => {
+      const content = { string_to_be_interpreted: 'x' };
+      const { status } = await request('POST', url, { body: bodyOfLength(1000000, content) });
+      assert.equal(status, 200);
+    });
+
+    it('String above 10,000 characters returns 400 with ZASIS_MSGS/028', async () => {
+      const body = { string_to_be_interpreted: 'x'.repeat(10001) };
+      assertLimitError(await request('POST', url, { body }), 'ZASIS_MSGS/028', '10000');
+    });
+
+    it('More than 100 context entries returns 400 with ZASIS_MSGS/029', async () => {
+      const body = { string_to_be_interpreted: 'x', context: contextOf(101) };
+      assertLimitError(await request('POST', url, { body }), 'ZASIS_MSGS/029', '100');
+    });
+
+    it('Input exactly at the string and context limits is accepted', async () => {
+      const { status } = await request('POST', url, {
+        body: { string_to_be_interpreted: 'x'.repeat(10000), context: contextOf(100) },
+      });
+      assert.equal(status, 200);
+    });
+
+    it('Bulk reports string and context limits on the item', async () => {
+      const { status, body } = await request('POST', `${url}/bulk`, {
+        body: {
+          items: [
+            { id: 'long', string_to_be_interpreted: 'x'.repeat(10001) },
+            { id: 'ctx', string_to_be_interpreted: 'x', context: contextOf(101) },
+            { id: 'ok', string_to_be_interpreted: 'x'.repeat(10000), context: contextOf(100) },
+          ],
+        },
+      });
+      assert.equal(status, 200);
+      const items = body.ITEMS || body.items;
+      assert.deepEqual(items.map(i => i.STATUS || i.status), ['error', 'error', 'ok']);
+      const codes = items.slice(0, 2).map(i => (i.ERROR || i.error)).map(e => e.CODE || e.code);
+      assert.deepEqual(codes, ['ZASIS_MSGS/028', 'ZASIS_MSGS/029']);
     });
 
   });

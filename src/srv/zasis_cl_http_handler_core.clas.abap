@@ -181,13 +181,19 @@ CLASS zasis_cl_http_handler_core IMPLEMENTATION.
 
     _validator->validate_content_type( ).
 
+    DATA(body_text) = _request->get_body_text( ).
+    _validator->validate_body( body_text ).
+
     /ui2/cl_json=>deserialize(
       EXPORTING
-        json         = _request->get_body_text( )
+        json         = body_text
         assoc_arrays = abap_true
       CHANGING
         data         = request_body
     ).
+
+    _validator->validate_interpretation_input( string_to_be_interpreted = request_body-string_to_be_interpreted
+                                               context                  = request_body-context ).
 
     DATA(ruleset) = zasis_cl_ruleset_factory=>get_ruleset_by_rulesetid( ruleset_id ).
 
@@ -207,9 +213,12 @@ CLASS zasis_cl_http_handler_core IMPLEMENTATION.
 
     _validator->validate_content_type( ).
 
+    DATA(body_text) = _request->get_body_text( ).
+    _validator->validate_body( body_text ).
+
     /ui2/cl_json=>deserialize(
       EXPORTING
-        json         = _request->get_body_text( )
+        json         = body_text
         assoc_arrays = abap_true
       CHANGING
         data         = request_body
@@ -235,6 +244,8 @@ CLASS zasis_cl_http_handler_core IMPLEMENTATION.
       ENDIF.
 
       TRY.
+          _validator->validate_interpretation_input( string_to_be_interpreted = item-string_to_be_interpreted
+                                                     context                  = item-context ).
           DATA(output) = interpreter->execute( ruleset                  = ruleset
                                                string_to_be_interpreted = item-string_to_be_interpreted
                                                context                  = item-context ).

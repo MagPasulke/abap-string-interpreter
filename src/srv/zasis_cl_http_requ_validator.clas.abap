@@ -24,10 +24,26 @@ CLASS zasis_cl_http_requ_validator DEFINITION
       RAISING
         zasis_cx_exc.
 
-    "! Validates the path structure and extracts the ruleset ID
+    "! Validates the path structure and the length of the ruleset ID, and extracts the ruleset ID
     METHODS extract_ruleset_id
       RETURNING
         VALUE(ruleset_id) TYPE zasis_ruleset_id
+      RAISING
+        zasis_cx_exc.
+
+    "! Validates that the request body does not exceed the configured maximum size.
+    "! Call this before the body is deserialized.
+    METHODS validate_body
+      IMPORTING
+        body TYPE string
+      RAISING
+        zasis_cx_exc.
+
+    "! Validates the input of one interpretation: length of the string and number of context entries
+    METHODS validate_interpretation_input
+      IMPORTING
+        string_to_be_interpreted TYPE string
+        context                  TYPE zasis_tt_interpret_context
       RAISING
         zasis_cx_exc.
 
@@ -91,6 +107,12 @@ CLASS zasis_cl_http_requ_validator IMPLEMENTATION.
     determine_path_elements( ).
     validate_path( ).
 
+    " A longer ID would be truncated on assignment and could address a different RuleSet
+    IF strlen( path_elements[ num_path_elements ] ) > zasis_constants=>input_limit-ruleset_id_length.
+      RAISE EXCEPTION NEW zasis_cx_exc( textid = zasis_cx_exc=>ruleset_id_too_long
+                                        limit  = zasis_constants=>input_limit-ruleset_id_length ).
+    ENDIF.
+
     ruleset_id = path_elements[ num_path_elements ].
   ENDMETHOD.
 
@@ -98,6 +120,28 @@ CLASS zasis_cl_http_requ_validator IMPLEMENTATION.
     DATA(request_content_type) = _request->get_header_field( 'content-type' ).
     IF request_content_type <> zasis_constants=>content_type-application_json.
       RAISE EXCEPTION NEW zasis_cx_exc( textid = zasis_cx_exc=>content_not_json ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD validate_body.
+    DATA(max_length) = _config->get_body_max_length( ).
+    IF strlen( body ) > max_length.
+      RAISE EXCEPTION NEW zasis_cx_exc( textid = zasis_cx_exc=>body_too_large
+                                        limit  = max_length ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD validate_interpretation_input.
+    DATA(max_length) = _config->get_string_max_length( ).
+    IF strlen( string_to_be_interpreted ) > max_length.
+      RAISE EXCEPTION NEW zasis_cx_exc( textid = zasis_cx_exc=>string_too_long
+                                        limit  = max_length ).
+    ENDIF.
+
+    DATA(max_entries) = _config->get_context_max_entries( ).
+    IF lines( context ) > max_entries.
+      RAISE EXCEPTION NEW zasis_cx_exc( textid = zasis_cx_exc=>context_too_many_entries
+                                        limit  = max_entries ).
     ENDIF.
   ENDMETHOD.
 

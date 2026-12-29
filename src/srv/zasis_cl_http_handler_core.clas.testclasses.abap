@@ -23,7 +23,8 @@ CLASS ltcl_forbidden IMPLEMENTATION.
   METHOD setup.
     zasis_cl_ruleset_factory=>clear_cache( ).
     sql_environment = cl_osql_test_environment=>create( VALUE #( ( 'ZASIS_RULESETHD' )
-                                                                 ( 'ZASIS_RULESETITM' ) ) ).
+                                                                 ( 'ZASIS_RULESETITM' )
+                                                                 ( 'ZASIS_CONFIG' ) ) ).
     DATA(role) = VALUE cl_aunit_auth_check_types_def=>role_auth_objects(
       ( object = 'ZASIS_GRL' authorizations = VALUE #( ( VALUE #(
         ( fieldname = 'ACTVT' fieldvalues = VALUE #( ( lower_value = '03' ) ) )
