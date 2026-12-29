@@ -4,44 +4,44 @@
 INTERFACE zasis_if_cts_api
   PUBLIC.
 
-  "! Object in a transport request, e.g. R3TR TABU with the name of the table
   TYPES:
+    "! Object in a transport request, e.g. R3TR TABU with the name of the table
     BEGIN OF ty_object_key,
       pgmid    TYPE c LENGTH 4,
       object   TYPE c LENGTH 4,
       obj_name TYPE c LENGTH 120,
     END OF ty_object_key.
 
-  "! Table whose entries are recorded; tabkeys refers to an internal table with the line type of that table
   TYPES:
+    "! Table whose entries are recorded; tabkeys refers to an internal table with the line type of that table
     BEGIN OF ty_object_table,
       objname TYPE c LENGTH 30,
       tabkeys TYPE REF TO data,
     END OF ty_object_table.
 
-  "! Object together with the table entries to be recorded
   TYPES:
+    "! Object together with the table entries to be recorded
     BEGIN OF ty_object_entry,
       object_key    TYPE ty_object_key,
       object_tables TYPE STANDARD TABLE OF ty_object_table WITH EMPTY KEY,
     END OF ty_object_entry.
 
-  "! Entry to be recorded
   TYPES:
+    "! Entry to be recorded
     BEGIN OF ty_recording_entry,
       object_entry TYPE ty_object_entry,
       author       TYPE c LENGTH 12,
     END OF ty_recording_entry.
   TYPES ty_recording_entries TYPE STANDARD TABLE OF ty_recording_entry WITH EMPTY KEY.
 
-  "! Variable of a CTS message
   TYPES:
+    "! Variable of a CTS message
     BEGIN OF ty_variable,
       variable TYPE symsgv,
     END OF ty_variable.
 
-  "! Message issued by CTS
   TYPES:
+    "! Message issued by CTS
     BEGIN OF ty_message,
       severity  TYPE c LENGTH 1,
       arbgb     TYPE c LENGTH 20,
@@ -51,8 +51,8 @@ INTERFACE zasis_if_cts_api
     END OF ty_message.
   TYPES ty_messages TYPE STANDARD TABLE OF ty_message WITH EMPTY KEY.
 
-  "! Result of a recording; request is initial if CTS did not record anything
   TYPES:
+    "! Result of a recording; request is initial if CTS did not record anything
     BEGIN OF ty_result,
       successful TYPE abap_bool,
       request    TYPE trkorr,

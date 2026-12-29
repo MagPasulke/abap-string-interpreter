@@ -44,8 +44,8 @@ CLASS zasis_cl_transport_recorder DEFINITION
         not_added        TYPE symsgno VALUE '040',
       END OF message_number.
 
-    "! Entries of one database table of the RuleSet
     TYPES:
+      "! Entries of one database table of the RuleSet
       BEGIN OF ty_table_entries,
         table_name     TYPE tabname,
         keys           TYPE REF TO data,

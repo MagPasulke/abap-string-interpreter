@@ -1,4 +1,4 @@
-@EndUserText.label: 'ASIS - Add RuleSet to Transport Parameter'
+@EndUserText.label: 'ASIS - Add to Transport Input Parameter'
 define abstract entity ZASIS_A_TRANSPORTRULESET
 {
   @EndUserText.label: 'Transport Request'

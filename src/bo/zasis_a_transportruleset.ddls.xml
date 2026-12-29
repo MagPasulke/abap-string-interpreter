@@ -5,7 +5,7 @@
    <DDLS>
     <DDLNAME>ZASIS_A_TRANSPORTRULESET</DDLNAME>
     <DDLANGUAGE>E</DDLANGUAGE>
-    <DDTEXT>ASIS - Add RuleSet to Transport Parameter</DDTEXT>
+    <DDTEXT>ASIS - Add to Transport Input Parameter</DDTEXT>
     <SOURCE_TYPE>A</SOURCE_TYPE>
    </DDLS>
   </asx:values>
