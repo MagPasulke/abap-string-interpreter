@@ -6,6 +6,14 @@ CLASS zasis_cl_auth_checker DEFINITION
   PUBLIC SECTION.
 
     INTERFACES zasis_if_auth_checker .
+
+    "! Checks whether the current user may perform an activity on any RuleSet. For RAP global authorization,
+    "! where no RuleSet ID is known yet.
+    "! @parameter activity | Activity code of ZASIS_GRL (01 create, 02 change, 06 delete)
+    "! @parameter result   | True if the user is authorized for the activity
+    CLASS-METHODS is_activity_allowed
+      IMPORTING activity      TYPE activ_auth
+      RETURNING VALUE(result) TYPE abap_bool.
   PROTECTED SECTION.
   PRIVATE SECTION.
     METHODS check_activity
@@ -17,6 +25,13 @@ ENDCLASS.
 
 
 CLASS zasis_cl_auth_checker IMPLEMENTATION.
+
+  METHOD is_activity_allowed.
+    AUTHORITY-CHECK OBJECT 'ZASIS_GRL'
+                    ID 'ZASIS_RULE' DUMMY
+                    ID 'ACTVT' FIELD activity.
+    result = xsdbool( sy-subrc = 0 ).
+  ENDMETHOD.
 
   METHOD zasis_if_auth_checker~check_execute.
     check_activity( ruleset_id = ruleset_id

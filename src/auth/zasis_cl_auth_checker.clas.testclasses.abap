@@ -9,6 +9,8 @@ CLASS ltcl_auth_checker DEFINITION FINAL FOR TESTING
     METHODS change_requires_02_for_id FOR TESTING RAISING zasis_cx_no_auth.
     METHODS read_requires_03_for_id FOR TESTING RAISING zasis_cx_no_auth.
     METHODS execute_requires_16_for_id FOR TESTING RAISING zasis_cx_no_auth.
+    METHODS activity_allowed_for_any_id FOR TESTING.
+    METHODS activity_denied_without_auth FOR TESTING.
 ENDCLASS.
 
 CLASS ltcl_auth_checker IMPLEMENTATION.
@@ -70,5 +72,14 @@ CLASS ltcl_auth_checker IMPLEMENTATION.
       CATCH zasis_cx_no_auth.
         RETURN.
     ENDTRY.
+  ENDMETHOD.
+
+  METHOD activity_allowed_for_any_id.
+    cl_abap_unit_assert=>assert_true( zasis_cl_auth_checker=>is_activity_allowed( '01' ) ).
+    cl_abap_unit_assert=>assert_true( zasis_cl_auth_checker=>is_activity_allowed( '02' ) ).
+  ENDMETHOD.
+
+  METHOD activity_denied_without_auth.
+    cl_abap_unit_assert=>assert_false( zasis_cl_auth_checker=>is_activity_allowed( '06' ) ).
   ENDMETHOD.
 ENDCLASS.
