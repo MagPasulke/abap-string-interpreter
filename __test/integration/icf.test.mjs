@@ -107,6 +107,7 @@ describe('Configured input limits', () => {
   const codeOf = ({ status, body }) => {
     assert.equal(status, 400);
     const error = body.ERROR || body.error;
+    assert.ok(error, 'Expected error envelope');
     return error.CODE || error.code;
   };
 
