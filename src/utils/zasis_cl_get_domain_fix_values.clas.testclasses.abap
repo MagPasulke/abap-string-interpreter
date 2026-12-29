@@ -249,6 +249,9 @@ CLASS ltcl_domain_query IMPLEMENTATION.
     request->top = 0.
     request->skip = 1.
     query( expected_rows = 0 ).
+    " The offset must not become a row limit, or the count would drop to 0.
+    " The exact count is not asserted, because it currently excludes skipped rows (#252).
+    cl_abap_unit_assert=>assert_true( xsdbool( response->total > 0 ) ).
   ENDMETHOD.
 
   METHOD skip_unlimited.
