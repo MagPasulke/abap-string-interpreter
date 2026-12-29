@@ -152,6 +152,48 @@
      <MSGNR>025</MSGNR>
      <TEXT>RuleSet &amp;1 is ambiguous: more than one header found</TEXT>
     </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZASIS_MSGS</ARBGB>
+     <MSGNR>035</MSGNR>
+     <TEXT>RuleSet has no saved version. Save it before adding it to a request.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZASIS_MSGS</ARBGB>
+     <MSGNR>036</MSGNR>
+     <TEXT>Enter a transport request</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZASIS_MSGS</ARBGB>
+     <MSGNR>037</MSGNR>
+     <TEXT>RuleSet &amp;1 is recorded in transport request &amp;2</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZASIS_MSGS</ARBGB>
+     <MSGNR>038</MSGNR>
+     <TEXT>Recorded entries of table &amp;1 in request &amp;2: &amp;3</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZASIS_MSGS</ARBGB>
+     <MSGNR>039</MSGNR>
+     <TEXT>Nothing recorded: change recording is not active for RuleSet &amp;1</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZASIS_MSGS</ARBGB>
+     <MSGNR>040</MSGNR>
+     <TEXT>RuleSet &amp;1 could not be added to transport request &amp;2</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZASIS_MSGS</ARBGB>
+     <MSGNR>041</MSGNR>
+     <TEXT>Transport recording failed: &amp;1&amp;2&amp;3&amp;4</TEXT>
+    </T100>
    </T100>
   </asx:values>
  </asx:abap>
