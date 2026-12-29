@@ -114,8 +114,8 @@ CLASS ltcl_domain_query IMPLEMENTATION.
   METHOD setup.
     provider = NEW #( ).
     cl_abap_unit_assert=>assert_bound( provider->selection ).
-    " Exercise the original SELECT on SAP; only open-abap needs the SQLite double.
-    IF sy-saprl = 'OPEN'.
+    " SQLite cannot execute SELECT FROM @result.
+    IF sy-dbsys = 'sqlite'.
       provider->selection = NEW lcl_memory_selection( ).
     ENDIF.
     request = NEW #( ).
