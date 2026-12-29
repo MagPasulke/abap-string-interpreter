@@ -1,8 +1,13 @@
 import { execFile } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { combined, validateRun, validateUnit } from './mutation-results.mjs';
+import { loadReport } from './mutation-check.mjs';
+import { combinedHtml } from './mutation-html.mjs';
 
+// Stryker just wrote a Unit-only page. Never publish that as a combined result.
+const html = 'reports/mutation/mutation.html';
+rmSync(html, { force: true });
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
 const mapping = read('.stryker-abap/mapping.json');
 const unit = read('reports/mutation/mutation.json');
@@ -53,3 +58,4 @@ const complete = !summary.combined.InfrastructureError && !summary.icf.Timeout &
 writeFileSync('reports/mutation/combined.json', JSON.stringify({ complete, summary, icfTests: baseline.tests, mutants }, null, 2));
 console.log(summary);
 if (!complete) process.exitCode = 1;
+else writeFileSync(html, await combinedHtml(await loadReport('.', full)));

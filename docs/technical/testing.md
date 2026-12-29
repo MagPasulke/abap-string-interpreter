@@ -243,7 +243,7 @@ node --test scripts/mutation-report.test.mjs   # verify generated reports and an
 node --test scripts/mutation-check.test.mjs    # verify identity, transitions and report integrity
 ```
 
-Use Node.js 26. Run one mutation command at a time per checkout: the commands share `.stryker-abap/` and `reports/mutation/`. The combined command first regenerates the full Unit report. It leaves `mutation.html` and `mutation.json` as Unit-only results and writes `reports/mutation/combined.json` locally. No SAP connection or separate `npm run unit` build is needed.
+Use Node.js 26. Run one mutation command at a time per checkout: the commands share `.stryker-abap/` and `reports/mutation/`. Both combined modes run Unit first. Open `reports/mutation/mutation.html` for the interactive combined result. `mutation.json` remains the original Unit report and `combined.json` supplies the final statuses. ICF links in the Tests tab identify scenarios that failed with the mutant active. Per-test coverage and timings come from Unit only. `npm run mutation` alone still produces a Unit-only page. No SAP connection or separate `npm run unit` build is needed.
 
 The ICF baseline runs the existing shim scenarios with every original ABAP branch enabled. The runner checks the Unit suite, ABAP source locations, loaded mutation IDs and HTTP class coverage. It then switches one mapped guard at a time for mutants reached by ICF that Unit did not kill. Up to four fresh Node processes run concurrently, each with its own runtime, in-memory database and OS-assigned port.
 

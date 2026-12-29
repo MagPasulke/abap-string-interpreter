@@ -18,7 +18,7 @@ async function candidates(version) {
   return identifyMutations(findMutations(project));
 }
 
-export function validateReport({ unit, baseline, report, mapping, warnings }, expected) {
+export function validateReport({ unit, baseline, report, mapping, warnings }, expected, full = true) {
   assert.equal(report.complete, true, 'Incomplete combined report');
   assert.deepEqual(warnings, [], `Mutation preparation warnings: ${warnings}`);
   assert.deepEqual(mapping.ignored, [], 'Ignored mutations are not allowed');
@@ -35,6 +35,7 @@ export function validateReport({ unit, baseline, report, mapping, warnings }, ex
   const rows = new Map(validateUnit(unit, mapping).map(m => [m.id, m]));
   validateRun(baseline, new Set(mapping.mutants.map(m => m.id)));
   assert.deepEqual(report.icfTests, baseline.tests, 'ICF inventory mismatch');
+  assert.equal(new Set(baseline.tests).size, baseline.tests.length, 'Ambiguous ICF scenario names');
   const covered = new Set(baseline.hits);
   const summary = { unit: {}, icf: {}, combined: {} };
   for (const m of report.mutants) {
@@ -44,13 +45,14 @@ export function validateReport({ unit, baseline, report, mapping, warnings }, ex
     assert.partialDeepStrictEqual(m, { file, location, mutator, unit: original.unit });
     assert(!m.error && (m.icf === 'Killed' || !m.failures?.length), `Unexpected failure for ${m.id}`);
     assert(['Killed', 'Survived', 'NoCoverage', 'CompileError'].includes(m.unit), `Invalid Unit status for ${m.id}`);
-    if (m.unit === 'CompileError') {
+    if (m.unit === 'CompileError' || (!full && m.unit === 'Killed' && covered.has(m.id))) {
       assert.equal(m.icf, 'NotRun');
     } else if (!covered.has(m.id)) {
       assert.equal(m.icf, 'NoCoverage');
     } else {
       assert(['Killed', 'Survived'].includes(m.icf), `Missing ICF result for ${m.id}`);
       if (m.icf === 'Killed') {
+        assert.equal(new Set(m.failures.map(f => f.name)).size, m.failures.length, `Duplicate ICF kill for ${m.id}`);
         assert(m.failures?.length && m.failures.every(f => f.testFailure && baseline.tests.includes(f.name)),
           `Missing ICF kill evidence for ${m.id}`);
       }
@@ -64,6 +66,7 @@ export function validateReport({ unit, baseline, report, mapping, warnings }, ex
   assert.deepEqual(report.summary, summary, 'Inconsistent mutation totals');
   const tests = Object.values(unit.testFiles).flatMap(f => f.tests);
   return {
+    unit, mapped, scenarios: baseline.tests,
     tests: tests.length, testClasses: new Set(tests.map(t => t.name.split(':')[0])).size,
     icfTests: baseline.tests.length, classes: new Set(expected.map(m => m.objectName)).size,
     summary, mutants: report.mutants.map(m => ({ ...m, replacement: mapped.get(m.id).replacement })),
@@ -138,7 +141,7 @@ export function renderSummary(base, pr, findings) {
   ].join('\n\n') + '\n';
 }
 
-export async function loadReport(root) {
+export async function loadReport(root, full = true) {
   // validateUnit reads test includes relative to the current checkout.
   const cwd = process.cwd();
   process.chdir(root);
@@ -148,7 +151,7 @@ export async function loadReport(root) {
     const result = validateReport({
       unit, baseline: read('reports/mutation/icf-baseline.json'), report: read('reports/mutation/combined.json'),
       mapping: await readMapping('.stryker-abap/mapping.json'), warnings: read('.stryker-abap/prepare-cache.json').warnings,
-    }, await candidates(unit.config.abap.version));
+    }, await candidates(unit.config.abap.version), full);
     return { ...result, config: unit.config.abap, stryker: unit.framework.version };
   } finally {
     process.chdir(cwd);

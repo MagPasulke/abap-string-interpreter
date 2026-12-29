@@ -1,4 +1,5 @@
 // One process per run: the transpiled runtime caches classes and owns the SQLite connection.
+import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { run } from 'node:test';
 
@@ -32,20 +33,31 @@ registerHooks({
 });
 
 const tests = [];
+const suites = [];
+const pending = new Map();
 const failures = [];
 let counts;
 for await (const { type, data } of run({ files: ['__test/integration/icf.test.mjs'], isolation: 'none' })) {
   if (type === 'test:summary') counts = data.counts;
+  if (type === 'test:enqueue') pending.set(data.testId, data.name);
   if (type !== 'test:pass' && type !== 'test:fail') continue;
+  assert(pending.delete(data.testId), `Unexpected ICF result: ${data.name}`);
   const error = data.details.error;
-  if (data.details.type === 'suite' && (!error || error.failureType === 'subtestsFailed')) continue;
-  tests.push(data.name);
+  // Different endpoints can use the same scenario name.
+  const name = data.classname ? `${data.classname}: ${data.name}` : data.name;
+  if (data.details.type === 'suite') {
+    if (error && error.failureType !== 'subtestsFailed') throw error;
+    suites.push(name);
+    continue;
+  }
+  tests.push(name);
   if (error) {
     const cause = error.cause;
     const responseError = cause?.code === 'ERR_ASSERTION' ||
       (cause instanceof SyntaxError && cause.stack.includes('JSON.parse')) ||
       (cause instanceof TypeError && cause.stack.includes('/integration/scenarios.mjs:') && !cause.cause);
-    failures.push({ name: data.name, message: error.message, testFailure: error.failureType === 'testCodeFailure' && responseError });
+    failures.push({ name, message: error.message, testFailure: error.failureType === 'testCodeFailure' && responseError });
   }
 }
-console.log(JSON.stringify({ counts, tests, failures, seen: [...seen], hits: [...hits] }));
+assert.equal(pending.size, 0, `Missing ICF results: ${[...pending.values()].join(', ')}`);
+console.log(JSON.stringify({ counts, tests, suites, failures, seen: [...seen], hits: [...hits] }));

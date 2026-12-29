@@ -29,7 +29,7 @@ jobs:
           git switch --detach "$BASE"
           # Bootstrap this workflow on bases predating the ICF baseline export.
           if [[ ! -f scripts/mutation-check.mjs ]]; then
-            git restore --source="$GITHUB_SHA" scripts/mutation-icf.mjs scripts/mutation-check{,.test}.mjs
+            git restore --source="$GITHUB_SHA" scripts/{icf-mutant,mutation-icf,mutation-html,mutation-check,mutation-check.test}.mjs
           fi
           if [[ $REVISION == pr ]]; then
             git restore --source="$GITHUB_SHA" --staged --worktree -- src __test

@@ -27,7 +27,9 @@ The CI workflow intentionally does not connect to a SAP system. Off-stack testin
 
 Open **Actions → mutation-pr → the run → Summary**. The comparison shows the new survivors first, then test counts and scores for ABAP Unit, ICF and their union on both revisions. Each score divides kills by compilable mutants, including uncovered code. The file table shows all three scores and combined counts. Expand a file to see every ID, line, operator, replacement and all three statuses. Expand **Base** for the same breakdown on the base revision. The comparison step log also contains the full report if it exceeds GitHub's 1 MiB summary limit.
 
-The final job reads the `mutation-base` and `mutation-pr` artifacts on a fresh runner. Each contains the Unit HTML and JSON, combined JSON, ICF baseline, mapping and preparation manifest. A failed measurement, preparation warning, invalid baseline, missing mapping, incomplete suite or inconsistent result fails the check. The checker enumerates mutation candidates from each revision's ABAP using the pinned engine before checking the mapping, including compile errors. This catches omitted classes without fixing a minimum mutant count. Removing redundant code can legitimately reduce the total.
+The final job reads the `mutation-base` and `mutation-pr` artifacts on a fresh runner. For the interactive report, download either artifact from a trusted run, extract it and open **`mutation.html`**. The ABAP source view, mutator overview and filters use the combined outcomes. The Tests tab links Unit kills and the specific failing ICF scenarios. The artifact also contains the original Unit JSON, combined JSON, ICF baseline, mapping and preparation manifest.
+
+A failed measurement, preparation warning, invalid baseline, missing mapping, incomplete suite or inconsistent result fails the check. The checker enumerates mutation candidates from each revision's ABAP using the pinned engine before checking the mapping, including compile errors. This catches omitted classes without fixing a minimum mutant count. Removing redundant code can legitimately reduce the total.
 
 ICF runs every mutant its baseline reaches, even when Unit has already killed it. Only compile errors have `NotRun` in the ICF column. A kill by either or both suites counts once. The engine identifies a mutation by object, code unit, operator, statement, original text, replacement and occurrence index. Inserting lines above a method preserves IDs. Editing the statement can create a new ID; inserting identical statements can change their occurrence order.
 
@@ -46,7 +48,7 @@ for side in base pr; do
   mkdir "$work/$side"
   git archive "$base" | tar -x -C "$work/$side"
   if [[ ! -f "$work/$side/scripts/mutation-check.mjs" ]]; then
-    git archive "$pr" scripts/mutation-icf.mjs scripts/mutation-check.mjs | tar -x -C "$work/$side"
+    git archive "$pr" scripts/{icf-mutant,mutation-icf,mutation-html,mutation-check}.mjs | tar -x -C "$work/$side"
   fi
   if [[ $side == pr ]]; then
     rm -rf "$work/pr/src" "$work/pr/__test"

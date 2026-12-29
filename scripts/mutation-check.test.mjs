@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { filterReport, summaryData } from '@abap/stryker-plugin';
 import { AbapProject, findMutations, identifyMutations } from '@abap/stryker-engine';
 import { describeFinding, loadReport, newSurvivors, renderSummary, validateReport } from './mutation-check.mjs';
 import { combined } from './mutation-results.mjs';
@@ -78,6 +79,43 @@ const data = {
 };
 const expected = [...data.mapping.mutants, ...data.mapping.compileErrors];
 
+test('interactive HTML uses combined statuses, unchanged ABAP sources and only observed ICF kills', () => {
+  const html = readFileSync('reports/mutation/mutation.html', 'utf8');
+  assert.match(html, /<h1>ABAP Unit \+ ICF<\/h1>/);
+  const report = JSON.parse(html.match(/^    app.report = (.+);$/m)[1]);
+  const summary = JSON.parse(html.match(/^    const SUMMARY_DATA = (.+);$/m)[1]);
+  assert.deepEqual(summary, summaryData(report));
+  const rows = new Map(data.report.mutants.map(m => [m.id, m]));
+  const scenarios = report.testFiles['ICF/scenarios'].tests;
+  assert.deepEqual(scenarios.map(t => t.name), data.report.icfTests);
+  const names = new Map(scenarios.map(t => [t.id, t.name]));
+  const ids = Object.values(report.testFiles).flatMap(file => file.tests.map(t => t.id));
+  assert.equal(new Set(ids).size, ids.length);
+  assert.deepEqual(Object.keys(report.files), Object.keys(data.unit.files));
+  for (const [path, file] of Object.entries(report.files)) {
+    assert.equal(file.source, data.unit.files[path].source);
+    for (const [index, m] of file.mutants.entries()) {
+      const original = data.unit.files[path].mutants[index];
+      const row = rows.get(m.id);
+      assert(rows.delete(m.id));
+      assert.equal(m.id, original.id);
+      assert.deepEqual(m.location, original.location);
+      assert.deepEqual(m.coveredBy, original.coveredBy);
+      assert.equal(m.status, row.status);
+      const kills = m.killedBy ?? [];
+      assert.deepEqual(kills.filter(id => !names.has(id)), original.killedBy ?? []);
+      assert.deepEqual(kills.filter(id => names.has(id)).map(id => names.get(id)), (row.failures ?? []).map(f => f.name));
+    }
+  }
+  assert.equal(rows.size, 0);
+  const example = data.report.mutants.find(m => m.icf === 'Killed' && m.unit !== 'Killed');
+  if (example) {
+    const filtered = filterReport(report, example.mutator, ['Killed']);
+    assert(filtered.files[example.file].mutants.some(m => m.id === example.id));
+    assert(filtered.testFiles['ICF/scenarios'].tests.some(t => t.name === example.failures[0].name));
+  }
+});
+
 test('reject omissions even when a class disappears from the mapping and both reports', () => {
   const partial = structuredClone(data);
   const name = partial.mapping.mutants[0].objectName;
@@ -100,6 +138,9 @@ test('reject incomplete or contradictory evidence even when complete claims succ
     d => { delete d.baseline; },
     d => { d.baseline.counts.failed++; d.baseline.counts.passed--; d.baseline.failures.push({}); },
     d => { d.report.icfTests.pop(); },
+    d => { d.report.icfTests[0] = d.baseline.tests[0] = d.baseline.tests[1]; },
+    d => { d.report.mutants[0].location.start.line++; },
+    d => { d.report.mutants[0].file = 'wrong.abap'; },
     d => { d.report.mutants.pop(); },
     d => { d.report.mutants[0] = d.report.mutants[1]; },
     d => { d.report.summary.combined.Killed++; },
