@@ -27,14 +27,36 @@ validation to SAP.
 
 The [coverage workflow](../../.github/workflows/coverage.yml) shows where Unit
 and ICF reach the same code and where one suite fills a gap. Review the
-[line coverage report](testing.md#line-coverage) for missed paths. The workflow
-reports coverage without imposing a percentage threshold.
+[line coverage report](testing.md#line-coverage) for missed paths. On pull
+requests, the [coverage ratchet](#coverage-ratchet) compares it with `main`.
 
 The [PR title check](../../.github/workflows/pr-title.yml) enforces Conventional
 Commits so a squash commit can carry the change type into release automation.
 [Workflow checks](../../.github/workflows/workflow-lint.yml) use actionlint to
 catch invalid workflow definitions and zizmor to flag security risks in GitHub
 Actions.
+
+## Coverage ratchet
+
+The ratchet fails when a file, or `src/` as a whole, loses line coverage
+compared with `main`. There is no fixed minimum. Unit and ICF count together, so
+moving a check from one suite to the other is not a loss.
+
+Coverage dropped when the percentage is lower **and** more lines are uncovered
+than before. Deleting covered code can lower the percentage without any line
+losing its test, and passes. New files have nothing to compare with and count
+towards the total only, as do deleted files. A file that Git recognizes as
+renamed is compared with its old path.
+
+The baseline is the `coverage` artifact of the run on `main` for the commit that
+the proposed merge is based on. If it is missing, for example because it
+expired, the check passes with a warning. Re-run the coverage workflow for that
+commit on `main` and then the pull request's run.
+
+The result is in the run summary and in one pull request comment that each push
+updates. Forks and Dependabot have no write access, so their pull requests get
+the summary only. A change to the coverage script or the transpiler can shift
+the numbers without any change to tests; explain such a drop in the pull request.
 
 ## Pull request mutation check
 

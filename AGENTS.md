@@ -155,7 +155,8 @@ The project has three test layers, each covering different concerns. For a full 
 | `npm run sap-test` | `node --test` | Same shared scenarios against real SAP system |
 | `npm run sap-seed -- <env>` | `node` | Creates the RuleSet needed by `sap-test` on the named SAP system, if it is missing |
 | `npm run sap-auth-test` | `node --test` | SAP-only auth tests (401/403) |
-| `npm run coverage` | `node scripts/coverage-report.ts` | Line coverage of `src/` per ABAP file (unit + ICF tests, via V8 coverage and the transpiler's source maps); needs `npm run unit` first. `-- --detail <file>` lists the uncovered lines. Report only, no threshold — runs in `.github/workflows/coverage.yml` |
+| `npm run coverage` | `node scripts/coverage-report.ts` | Line coverage of `src/` per ABAP file (unit + ICF tests, via V8 coverage and the transpiler's source maps); needs `npm run unit` first. `-- --detail <file>` lists the uncovered lines. No fixed threshold; on pull requests, [the coverage ratchet](docs/technical/cicd.md#coverage-ratchet) fails if a file or the total drops below `main` |
+| `npm run coverage-test` | `node --test` | Tests of the ratchet's comparison logic (`scripts/coverage-compare.ts`) |
 | `npm run mutation` | `stryker-abap run` | ABAP Unit mutation report in `reports/mutation/mutation.html`. Separate from `npm test`. |
 | `npm run mutation:icf -- --full` | Unit + ICF | Independent results for both suites. [The PR workflow](docs/technical/cicd.md#pull-request-mutation-check) fails on new combined survivors and `Killed → NoCoverage`. |
 
