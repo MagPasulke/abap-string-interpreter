@@ -15,8 +15,21 @@ runtime's implementations of ABAP operations.
 
 The [test scripts](../../package.json) reuse this build for HTTP integration and
 line coverage. Rebuild after changing ABAP so the tests and source maps match
-the checkout. When updating a library pin, use its full commit SHA and verify
-Unit, ICF and mutation results together.
+the checkout.
+
+### Updating the open-abap libraries
+
+[Renovate](../../renovate.json) checks the pinned commits once a month and opens
+one pull request for all outdated libraries. It manages only the `ref` values in
+`abap_transpile.json`; [Dependabot](../../.github/dependabot.yml) remains
+responsible for GitHub Actions and npm security updates. A library added to
+`libs` is covered automatically if its default branch is `main`.
+
+[CI](cicd.md#continuous-integration) runs Unit and ICF tests with the new
+commits. The [mutation check](cicd.md#pull-request-mutation-check) does not: it
+uses the library pins of the base commit. To see their effect on mutation
+results, run `npm run mutation:icf -- --full` on the pull request branch. When
+changing a pin by hand, use the full commit SHA and run the same checks.
 
 ## ICF shim
 
