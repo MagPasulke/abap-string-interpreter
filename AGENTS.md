@@ -141,7 +141,7 @@ For **complex ABAP RESTful RAP features** (e.g. new behavior definitions, valida
 
 ## Testing
 
-The project has three test layers, each covering different concerns. For a full comparison see [`docs/test-layer-comparison.md`](docs/test-layer-comparison.md).
+The project has three test layers, each covering different concerns. For a full comparison see [Testing](docs/technical/testing.md).
 
 | Script | Command | Description |
 |--------|---------|-------------|
@@ -149,7 +149,7 @@ The project has three test layers, each covering different concerns. For a full 
 | `npm run typecheck` | `tsc --noEmit` | TypeScript type-checking for scripts/*.ts and .opencode/plugins/adt/*.ts |
 | `npm run typecheck:ci` | `tsc --noEmit` | TypeScript type-checking for scripts/*.ts only (used in CI, no OpenCode plugin dependency) |
 | `npm run unit` | Transpile + run in Node.js | Transpiles ABAP to JS via `abap_transpile.json` and runs unit tests |
-| `npm test` | `lint` + `typecheck` + `unit` | Runs all three checks |
+| `npm test` | `lint` + `typecheck:ci` + `unit` | Runs all three checks |
 | `npm run icf-test` | `node --test` | ICF shim integration tests — full HTTP handler stack without SAP |
 | `npm run icf-server` | Express server | Starts standalone server on port 3040 for manual curl testing |
 | `npm run sap-test` | `node --test` | Same shared scenarios against real SAP system |
@@ -163,7 +163,7 @@ The project has three test layers, each covering different concerns. For a full 
 
 1. **ABAP Unit Tests** (`npm run unit`): Test individual classes in isolation with mocked dependencies. Covers interpreter logic, exception messages, edge cases. Runs via abap transpile — no SAP system needed.
 
-2. **ICF Shim Integration Tests** (`npm run icf-test`): Test the full HTTP handler stack (routing → validation → factory → interpreter → JSON serialization) using Express + express-icf-shim + in-memory SQLite. No SAP system needed. See [`docs/icf-shim-integration-tests.md`](docs/icf-shim-integration-tests.md) for architecture details.
+2. **ICF Shim Integration Tests** (`npm run icf-test`): Test the full HTTP handler stack (routing → validation → factory → interpreter → JSON serialization) using Express + express-icf-shim + in-memory SQLite. No SAP system needed. See [ICF shim](docs/technical/off-stack-development.md#icf-shim) for architecture details.
 
 3. **HTTP Integration Tests** (`npm run sap-test`): Test against a real running SAP system using the same shared scenarios. Covers real auth, real HANA, real ICF. Requires credentials in `__test/http/http-client.env.json` (gitignored). Auth-specific tests: `npm run sap-auth-test`.
 

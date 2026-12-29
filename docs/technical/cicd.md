@@ -1,126 +1,91 @@
 # CI/CD
 
-ZASIS uses GitHub Actions for continuous integration, release management, and documentation maintenance. All workflows are defined in `.github/workflows/`.
+GitHub Actions checks changes off-stack, gives reviewers evidence about test
+effectiveness and automates release preparation. The
+[workflow definitions](../../.github/workflows) specify when each check runs.
 
----
+## PR checks and merge rules
 
-## CI Workflow (`ci.yml`)
+Open the pull request's **Checks** tab and select the run for the revision
+under review. Job logs show which command or assertion failed. Open the run
+in **Actions** for the coverage or mutation summary and downloadable artifacts.
+Local and SAP test results stay with the [test runner](testing.md#running-tests-and-finding-results).
 
-**Trigger:** Every push to `main` and every pull request.
+A failing test or validation marks its check as failed on the PR. Review the
+log, correct the cause and verify the next run. A failed check blocks merging
+when the target branch's rules require it to pass. An optional check still
+reports the failure to reviewers but does not itself prevent merging. The PR
+merge box shows which requirements remain unmet.
 
-**What it does:**
+## Continuous integration
 
-1. Checks out the repository and sets up Node.js
-2. Installs dependencies via `npm ci`
-3. Runs `npm test` — abaplint static analysis + TypeScript type-checking + transpiled ABAP Unit tests
-4. Runs `npm run icf-test` — ICF shim integration tests (full HTTP handler stack in Node.js)
+The [CI workflow](../../.github/workflows/ci.yml) runs `npm test` for ABAP
+linting, TypeScript checks on project scripts and transpiled ABAP Unit tests. It
+then runs `npm run icf-test` to check the HTTP contract across components. These
+[off-stack checks](off-stack-development.md) leave native runtime and deployment
+validation to SAP.
 
-**Purpose:** This is the primary quality gate. A PR cannot be considered ready for merge unless all four checks pass. The CI run is deliberately kept fast (5-minute timeout) to preserve developer feedback loops.
+The [coverage workflow](../../.github/workflows/coverage.yml) shows where Unit
+and ICF reach the same code and where one suite fills a gap. Review the
+[line coverage report](testing.md#line-coverage) for missed paths. The workflow
+reports coverage without imposing a percentage threshold.
 
-The CI workflow intentionally does not connect to a SAP system. Off-stack testing covers everything that can be verified without one. SAP-specific validation (real auth, HANA, CDS) is a manual developer step: syncing the branch to a SAP system via abapGit (e.g. `adt_gitpull`) and running ABAP Unit tests there (e.g. `adt_rununit`). There is no CI integration with a SAP system.
-
----
+The [PR title check](../../.github/workflows/pr-title.yml) enforces Conventional
+Commits so a squash commit can carry the change type into release automation.
+[Workflow checks](../../.github/workflows/workflow-lint.yml) use actionlint to
+catch invalid workflow definitions and zizmor to flag security risks in GitHub
+Actions.
 
 ## Pull request mutation check
 
-**New surviving ABAP mutants** is an optional PR check. A failure shows up in red for reviewers. This check does not prevent merging, and no branch protection changes are needed.
+The [mutation workflow](../../.github/workflows/mutation-pr.yml) compares the
+PR's base commit with GitHub's proposed merge. Using the base toolchain for both
+measurements isolates the effect of changes to application code and tests. Each
+revision gets
+[independent Unit and ICF measurements](testing.md#mutation-testing), so
+reviewers can see when one suite stops detecting a change that the other still
+catches.
 
-`mutation-pr.yml` runs on every `pull_request`, including changes confined to tests. It replaces the scheduled Unit report. **New surviving ABAP mutants** compares the event's base SHA with GitHub's proposed merge commit. Two separate runners each execute `npm run mutation:icf -- --full`. Both use Node 26.14.0, `npm ci` with the base lockfile, the base Stryker configuration, open-abap commits and combined runner. Only `src/` and `__test/` vary. Toolchain changes take effect on the next base. For the installation PR only, bases without the comparator use the proposed comparator, tests and baseline-exporting runner. The jobs use read-only contents access, no persisted checkout credentials and no secrets.
+The [comparison](../../scripts/mutation-check.mjs) matches mutants by identity
+across revisions and evaluates their combined outcomes. Moving a statement can
+preserve its identity; editing it can produce a new mutant. Improvements
+elsewhere cannot offset either of these failures:
 
-Open **Actions → mutation-pr → the run → Summary**. The comparison links both artifacts and shows base, PR and delta for ABAP Unit, ICF and the combined result. Scores divide kills by compilable mutants, including uncovered code. The summary lists up to 20 findings per category. The comparison step log lists every finding.
+- **New survivor:** A mutant survives in the proposed merge and did not survive
+  in the base. This includes a new mutant, `Killed → Survived` and
+  `NoCoverage → Survived`. In the last case, tests now reach the change but
+  still miss its effect.
+- **Lost detection:** `Killed → NoCoverage` means neither suite reaches a change
+  that a test previously detected. Removing the mutant from the source is a
+  different case and does not trigger this finding.
 
-The final job reads the `mutation-base` and `mutation-pr` artifacts on a fresh runner. For the interactive report, download either artifact from a trusted run, extract it and open **`mutation.html`**. The ABAP source view, mutator overview and filters use the combined outcomes. The Tests tab links Unit kills and the specific failing ICF scenarios. The artifact also contains the original Unit JSON, combined JSON, ICF baseline, mapping and preparation manifest.
+An unchanged survivor does not fail the comparison. Incomplete or inconsistent
+measurements also fail the check because they cannot support a reliable
+comparison. Resolve measurement errors before interpreting the results.
 
-A failed measurement, preparation warning, invalid baseline, missing mapping, incomplete suite or inconsistent result fails the check. The checker enumerates mutation candidates from each revision's ABAP using the pinned engine before checking the mapping, including compile errors. This catches omitted classes without fixing a minimum mutant count. Removing redundant code can legitimately reduce the total.
+The Actions run summary compares the suites and links the base and proposed
+merge artifacts. Open `mutation.html` from a trusted artifact to inspect the
+source and failing tests. The comparison log lists all findings. For each one,
+consider a missing assertion, a boundary case or simpler production code. If a
+mutation is equivalent, document its ID, original and replacement expressions,
+and evidence that behavior is unchanged for maintainer review. A runtime
+limitation alone cannot establish equivalence.
 
-ICF runs every mutant its baseline reaches, even when Unit has already killed it. Only compile errors have `NotRun` in the ICF column. A kill by either or both suites counts once. The engine identifies a mutation by object, code unit, operator, statement, original text, replacement and occurrence index. Inserting lines above a method preserves IDs. Editing the statement can create a new ID; inserting identical statements can change their occurrence order.
+## Releases
 
-- **New survivors:** Each new combined `Survived` ID fails the check, including `Killed → Survived` and `NoCoverage → Survived`. Other kills cannot offset it. Existing survivors can stay.
-- **Lost detections:** `Killed → NoCoverage` also fails the check. Both suites now miss a previously detected mutation. The summary lists these cases separately. Removing a mutation does not trigger a failure.
+[Release Please](../../.github/workflows/release-please.yml) uses conventional
+commits and the [release configuration](../../release-please-config.json) to
+prepare a release PR with changelog and version updates. This keeps package
+metadata and the ABAP runtime version aligned. Leave version edits to release
+automation. Merging the release PR publishes a tag and GitHub release;
+[installation on SAP](installation.md) is a separate operation.
 
-Each finding lists the PR file and line, ID, operator, replacement (`""` means deletion), previous status and suite outcomes. Add a meaningful assertion or simplify the code. For an unavoidable equivalent mutation, document **each ID** in the PR with its original and replacement, why no observable behavior changes, and evidence. Distinguish runtime limitations from equivalence. Review each case explicitly with a maintainer. The check stays red; there is no PR allowlist, inline Stryker suppression or automatic waiver.
+## Documentation follow-up
 
-### Reproduce locally
-
-Use Node 26.14.0 and trusted revisions only. From a checkout containing the checker, set `base` to the base SHA and `pr` to the proposed merge SHA (or use `HEAD` for a branch current with its base). The example uses the base toolchain for both runs, with the same installation fallback as CI. It requires Git, Bash and network access to the pinned dependencies.
-
-```bash
-set -euo pipefail
-base=origin/main
-pr=HEAD
-work=$(mktemp -d)
-for side in base pr; do
-  mkdir "$work/$side"
-  git archive "$base" | tar -x -C "$work/$side"
-  if [[ ! -f "$work/$side/scripts/mutation-check.mjs" ]]; then
-    git archive "$pr" scripts/{mutation-icf,mutation-html,mutation-check}.mjs | tar -x -C "$work/$side"
-  fi
-  if [[ $side == pr ]]; then
-    rm -rf "$work/pr/src" "$work/pr/__test"
-    git archive "$pr" src __test | tar -x -C "$work/pr"
-  fi
-  (cd "$work/$side" && npm ci && npm run mutation:icf -- --full)
-done
-node "$work/base/scripts/mutation-check.mjs" "$work/base" "$work/pr"
-```
-
----
-
-## Release Workflow (`release-please.yml`)
-
-**Trigger:** Every push to `main`.
-
-**What it does:** Uses [Release Please](https://github.com/googleapis/release-please) to automate version management and changelog generation. It reads the conventional commit history and determines the next version:
-
-| Commit prefix | Version bump |
-|---|---|
-| `fix:` | Patch (0.0.x) |
-| `feat:` | Minor (0.x.0) |
-| `feat!:` or `BREAKING CHANGE:` | Major (x.0.0) |
-
-When unreleased commits accumulate, Release Please opens a Release PR that updates:
-- `package.json` — the `"version"` field
-- `src/zasis_if_version.intf.abap` — the `version` constant used at ABAP runtime
-- `CHANGELOG.md` — with an entry for each commit since the last release
-
-Merging the Release PR triggers a GitHub Release with the corresponding tag.
-
-**Do not manually bump versions.** Release Please manages both version files. Manual edits will conflict with its next automated update.
-
----
-
-## User Manual Update Workflow (`update-user-manual.yml`)
-
-**Trigger:** When a merged PR carries the `docs:user-manual` label, or manually via `workflow_dispatch` with a PR number.
-
-**What it does:** Creates a GitHub Issue assigned to a Copilot SWE agent with instructions to update `docs/user/manual.md` based on the changes in the merged PR. The issue includes:
-- The PR title and number
-- The list of changed files
-- A structured prompt for the agent describing what to update and how
-
-An idempotency guard (keyed on the label `docs:user-manual-pending`) prevents duplicate issues from being created for the same PR. After creating the issue, a second step assigns it to the `copilot-swe-agent[bot]` using the `COPILOT_PAT` secret.
-
-**Why this workflow?** The user manual documents behaviour from the end-user perspective. Rather than requiring developers to update it manually as part of every PR, this workflow decouples documentation updates from feature work. The label-based trigger means only PRs that change user-facing behaviour produce a docs issue.
-
-**Retroactive backfill:** If the label was added after a PR was merged, the workflow can be triggered manually with the PR number and optionally the `force` flag to bypass the label check.
-
----
-
-## Technical Docs Update Workflow (`update-technical-docs.yml`)
-
-**Trigger:** When a merged PR carries the `docs:technical` label, or manually via `workflow_dispatch` with a PR number.
-
-**What it does:** Creates a GitHub Issue assigned to a Copilot SWE agent with instructions to update the relevant files under `docs/technical/` based on the changes in the merged PR. The issue includes:
-- The PR title and number
-- The list of changed files
-- A structured prompt for the agent describing which doc files to update (architecture, testing, CI/CD, installation, authorization, off-stack development) and how
-
-An idempotency guard (keyed on the label `docs:technical-pending`) prevents duplicate issues from being created for the same PR. After creating the issue, a second step assigns it to the `copilot-swe-agent[bot]` using the `COPILOT_PAT` secret.
-
-**Why this workflow?** Technical documentation covers contributor and integrator concerns: package architecture, test infrastructure, CI/CD pipelines, and installation procedures. Keeping it in sync with code changes is important but easily overlooked during PR review. This workflow automates the tracking of that obligation via a label-based trigger — if a PR changes something architecturally significant, the author labels it `docs:technical` and an issue is automatically created for the agent to update the relevant doc files.
-
-**Label semantics:**
-- `docs:technical` — applied to a PR to signal that technical documentation needs updating. Triggers issue creation on merge.
-- `docs:technical-pending` — applied automatically to the generated issue. Used as the idempotency key to prevent duplicate issues for the same PR.
-
-**Retroactive backfill:** If the label was added after a PR was merged, the workflow can be triggered manually with the PR number. The optional `force` flag bypasses the label check entirely, which is intended only for exceptional cases.
+Use `docs:user-manual` for changes to user-facing behavior and `docs:technical`
+for changes affecting contributors or integrators. The
+[manual](../../.github/workflows/update-user-manual.yml) and
+[technical documentation](../../.github/workflows/update-technical-docs.yml)
+workflows create follow-up issues from labeled, merged PRs and guard against
+duplicates. Manual dispatch by PR number supports retrospective updates. Use
+`force` only when deliberately bypassing the label check.
