@@ -105,6 +105,7 @@ src/                          Root package (ZASIS)
 ├── config/                   Technical configuration (package ZASIS_CONFIG) — key-value table zasis_config (key domain ZASIS_CONFIG_KEY fixed values), typed reader zasis_if_config / zasis_cl_config, RAP managed BO with draft (zbp_asis_i_config), OData V4 service (zasis_ui_config)
 ├── dm/                       Data Model — DB tables (rulesethd, rulesetitm, ruleset_refs), CDS interface views, domains/data elements, table types for interpreter results
 ├── srv/                      HTTP Service — REST handler (zasis_cl_http_handler) routing GET/POST for RuleSet retrieval and string interpretation, request validation
+├── transport/                Transport recording (package ZASIS_TRANSPORT, on-premise only) — adds a RuleSet to a CTS transport request: interface zasis_if_ruleset_transport, recorder zasis_cl_transport_recorder, CTS access zasis_if_cts_api / zasis_cl_cts_api, function group zasis_transport (own LUW via RFC)
 └── utils/                    Shared utilities — constants (zasis_constants), custom exception (zasis_cx_exc / ZASIS_MSGS), domain fixed-value query provider, class validator
 ```
 

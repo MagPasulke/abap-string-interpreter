@@ -18,6 +18,8 @@ etag master LocalLastChangedAt
 
   action testRuleSet parameter zasis_a_testruleset;
 
+  action ( authorization : update ) addToTransport parameter zasis_a_transportruleset;
+
   factory action copyRuleSet parameter zasis_a_copyruleset [1];
 
   validation checkUniqueRuleSetId on save { field RuleSetId; create; }

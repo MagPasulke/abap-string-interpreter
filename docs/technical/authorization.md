@@ -18,7 +18,7 @@ The authorization object `ZASIS_GRL` controls access to RuleSets, catalog mainte
 | Activity | Code | Where enforced |
 |---|---|---|
 | Create | `01` | RAP behavior (`ZBP_ASIS_I_RULESET`, `ZBP_ASIS_I_CUSTLOGCAT`, `ZBP_ASIS_I_EVTPRODCAT`, `ZBP_ASIS_I_CONFIG`) |
-| Change | `02` | RAP behavior (`ZBP_ASIS_I_RULESET`, `ZBP_ASIS_I_CUSTLOGCAT`, `ZBP_ASIS_I_EVTPRODCAT`, `ZBP_ASIS_I_CONFIG`) |
+| Change | `02` | RAP behavior (`ZBP_ASIS_I_RULESET`, `ZBP_ASIS_I_CUSTLOGCAT`, `ZBP_ASIS_I_EVTPRODCAT`, `ZBP_ASIS_I_CONFIG`), transport recording (`ZASIS_CL_TRANSPORT_RECORDER`) |
 | Display | `03` | CDS DCL (`ZASIS_I_*` / `ZASIS_C_*` views), HTTP GET |
 | Delete | `06` | RAP behavior (`ZBP_ASIS_I_RULESET`, `ZBP_ASIS_I_CUSTLOGCAT`, `ZBP_ASIS_I_EVTPRODCAT`, `ZBP_ASIS_I_CONFIG`) |
 | Execute | `16` | ABAP API (`ZASIS_CL_INTERPRETER`), HTTP POST |
@@ -30,6 +30,11 @@ The authorization object `ZASIS_GRL` controls access to RuleSets, catalog mainte
 ### RAP Behavior (`ZBP_ASIS_I_RULESET`)
 
 Authorization checks are performed in the RAP behavior implementation for all create, change, delete, and display operations on RuleSets. The `testRuleSet` action (which executes the interpreter from the Fiori UI) checks activity `16` (Execute).
+
+The `addToTransport` action requires activity `02` (Change): first the entity-level check for updates, then `ZASIS_CL_TRANSPORT_RECORDER` checks the ID of the RuleSet. The second check runs inside the remote-enabled function module `ZASIS_RECORD_RULESET`, so it also protects direct calls of that module. In addition, the user needs:
+
+- the usual transport authorizations (`S_TRANSPRT`), which CTS checks itself
+- `S_RFC` for function module `ZASIS_RECORD_RULESET` (function group `ZASIS_TRANSPORT`), if the profile parameter `auth/rfc_authority_check` is set so that calls within the same system and user are checked as well
 
 ### RAP Behavior (Catalog Maintenance)
 

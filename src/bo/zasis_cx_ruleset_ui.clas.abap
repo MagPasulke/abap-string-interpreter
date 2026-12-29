@@ -98,6 +98,15 @@ CLASS zasis_cx_ruleset_ui DEFINITION
                  attr4 TYPE scx_attrname VALUE '',
                END OF invalid_config_key.
 
+    CONSTANTS: BEGIN OF ruleset_not_saved,
+                 msgid TYPE symsgid      VALUE 'ZASIS_MSGS',
+                 msgno TYPE symsgno      VALUE '035',
+                 attr1 TYPE scx_attrname VALUE '',
+                 attr2 TYPE scx_attrname VALUE '',
+                 attr3 TYPE scx_attrname VALUE '',
+                 attr4 TYPE scx_attrname VALUE '',
+               END OF ruleset_not_saved.
+
     "! Creates a RAP behavior exception with a T100 message and optional message variable attributes.
     "! @parameter severity  | Message severity for the Fiori Elements UI (default: error)
     "! @parameter textid    | T100 message key identifying the error text; uses the default text if omitted

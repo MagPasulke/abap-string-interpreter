@@ -1,0 +1,52 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<abapGit version="v1.0.0" serializer="LCL_OBJECT_FUGR" serializer_version="v1.0.0">
+ <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
+  <asx:values>
+   <AREAT>ASIS - Transport Recording</AREAT>
+   <INCLUDES>
+    <SOBJ_NAME>LZASIS_TRANSPORTTOP</SOBJ_NAME>
+    <SOBJ_NAME>SAPLZASIS_TRANSPORT</SOBJ_NAME>
+   </INCLUDES>
+   <FUNCTIONS>
+    <item>
+     <FUNCNAME>ZASIS_RECORD_RULESET</FUNCNAME>
+     <REMOTE_CALL>R</REMOTE_CALL>
+     <SHORT_TEXT>ASIS - Record RuleSet in Transport Request</SHORT_TEXT>
+     <IMPORT>
+      <RSIMP>
+       <PARAMETER>RULESET_UUID</PARAMETER>
+       <TYP>ZASIS_RULESET_UUID</TYP>
+      </RSIMP>
+      <RSIMP>
+       <PARAMETER>TRANSPORT_REQUEST</PARAMETER>
+       <TYP>TRKORR</TYP>
+      </RSIMP>
+     </IMPORT>
+     <EXPORT>
+      <RSEXP>
+       <PARAMETER>MESSAGES</PARAMETER>
+       <TYP>ZASIS_TT_TRANSPORT_MSG</TYP>
+      </RSEXP>
+     </EXPORT>
+     <DOCUMENTATION>
+      <RSFDO>
+       <PARAMETER>RULESET_UUID</PARAMETER>
+       <KIND>P</KIND>
+       <STEXT>UUID of the saved RuleSet</STEXT>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>TRANSPORT_REQUEST</PARAMETER>
+       <KIND>P</KIND>
+       <STEXT>Existing, modifiable request or task</STEXT>
+      </RSFDO>
+      <RSFDO>
+       <PARAMETER>MESSAGES</PARAMETER>
+       <KIND>P</KIND>
+       <STEXT>Result messages</STEXT>
+      </RSFDO>
+     </DOCUMENTATION>
+    </item>
+   </FUNCTIONS>
+  </asx:values>
+ </asx:abap>
+</abapGit>

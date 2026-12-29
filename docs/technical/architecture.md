@@ -2,7 +2,7 @@
 
 ## Package Structure
 
-ZASIS follows a layered package structure that separates concerns across seven sub-packages under the root `ZASIS` package:
+ZASIS follows a layered package structure that separates concerns across nine sub-packages under the root `ZASIS` package:
 
 ```
 src/
@@ -13,6 +13,7 @@ src/
 ├── config/       Technical configuration — key-value table, typed reader, RAP BO for maintenance
 ├── dm/           Data model — DB tables, CDS interface views, domains, data elements, table types
 ├── srv/          HTTP service — REST handler routing GET/POST for RuleSet retrieval and interpretation
+├── transport/    Transport recording (on-premise only) — adds a RuleSet to a CTS transport request
 └── utils/        Shared utilities — constants, custom exception, domain value query provider, class validator
 ```
 
@@ -35,12 +36,31 @@ The package layout still enforces layering by separating interpreter/runtime cod
 | `ZASIS_CL_HTTP_HANDLER_CORE` | Framework-agnostic HTTP handler — routing, dispatch, error handling, JSON serialization |
 | `ZASIS_CL_HTTP_HANDLER` | Classic SICF entry point — adapts `IF_HTTP_EXTENSION` and delegates to core |
 | `ZASIS_CL_HTTP_HANDLER_CLD` | Cloud HTTP Service entry point — adapts `IF_HTTP_SERVICE_EXTENSION` and delegates to core |
-| `ZBP_ASIS_I_RULESET` | RAP behavior — validations, authorization checks, `testRuleSet` action, draft handling |
+| `ZBP_ASIS_I_RULESET` | RAP behavior — validations, authorization checks, `testRuleSet` and `addToTransport` actions, draft handling |
 | `ZBP_ASIS_I_CUSTLOGCAT` | RAP behavior for custom logic catalog maintenance and class/interface validation |
 | `ZBP_ASIS_I_EVTPRODCAT` | RAP behavior for event producer catalog maintenance and class/interface validation |
 | `ZBP_ASIS_I_CONFIG` | RAP behavior for configuration maintenance (`ZASIS_UI_CONFIG`); validates the key against the fixed values of domain `ZASIS_CONFIG_KEY` |
 | `ZASIS_IF_CUSTOMLOGIC` | Interface for pluggable custom extraction logic per rule item |
 | `ZASIS_CL_AUTH_CHECKER` | Wraps `AUTHORITY-CHECK` for interpreter and HTTP handler authorization |
+| `ZASIS_IF_RULESET_TRANSPORT` | Interface used by the RAP behavior to add a RuleSet to a transport request |
+| `ZASIS_CL_TRANSPORT_RECORDER` | Checks the RuleSet, maps header and items to table keys, and turns the CTS result into messages |
+
+### Transport Recording
+
+Package `transport` contains everything that depends on the on-premise transport system (CTS). The behavior pool only uses `ZASIS_IF_RULESET_TRANSPORT`:
+
+```
+addToTransport (ZBP_ASIS_I_RULESET)
+   → ZASIS_CL_RULESET_TRANSPORT      calls the function module via RFC, destination NONE
+      → ZASIS_RECORD_RULESET         separate session with its own database LUW
+         → ZASIS_CL_TRANSPORT_RECORDER   checks, mapping, messages (unit-tested)
+            → ZASIS_CL_CTS_API           only place that calls CTS
+```
+
+- **Why a separate session:** CTS commits when it creates a task for the user and rolls back on errors. Both are forbidden within a RAP transaction. Recording during the save sequence is no alternative, because `save_modified` cannot reject the action any more.
+- **What is recorded:** `R3TR TABU` entries with the keys of `ZASIS_RULESETHD` and `ZASIS_RULESETITM`, in one CTS call. CTS records all of them or none.
+- **Why `CTS_WBO_API_INSERT_OBJECTS`:** `TR_OBJECTS_CHECK` and `TR_OBJECTS_INSERT` can show dialogs, which terminate a RAP request.
+- **Why dynamic types:** the CTS types do not exist off-stack. `ZASIS_CL_CTS_API` addresses them by name, so the rest of the package runs in the local unit tests.
 
 ### HTTP Handler Architecture
 

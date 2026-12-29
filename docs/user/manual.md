@@ -18,6 +18,7 @@
    - [Adding Rule Items](#adding-rule-items)
    - [Testing a RuleSet from the UI](#testing-a-ruleset-from-the-ui)
    - [Copying a RuleSet](#copying-a-ruleset)
+   - [Adding a RuleSet to a transport request](#adding-a-ruleset-to-a-transport-request)
 4. [ABAP API](#abap-api)
 5. [HTTP API Reference](#http-api-reference)
    - [Execute RuleSet — POST /ruleSetExecution/{ruleSetId}](#execute-ruleset)
@@ -211,6 +212,28 @@ The Fiori maintenance screen provides a **Copy RuleSet** action that creates a n
 - File attachments
 
 The copy is created as an active draft. Review and adjust the rule items if needed, then save to activate the new RuleSet.
+
+### Adding a RuleSet to a transport request
+
+The **Add to Transport** action records a RuleSet in an existing transport request, so that it can be moved to the next system. It is available in on-premise systems only.
+
+**Steps:**
+
+1. Open a saved RuleSet. The action rejects drafts, because a transport always contains the saved version.
+2. Click **Add to Transport**.
+3. Enter the number of a modifiable customizing or workbench request, or of one of your own tasks in it. The request must already exist; the action does not create or release requests. If you have no task in the request, one is created for you, provided you are authorized.
+4. Confirm. The messages name the request and the number of recorded entries per table. If the transport system refuses the request (for example because it is released, belongs to another client, or is protected by its owner), its message is shown and nothing is recorded.
+
+**What is recorded:** the header (`ZASIS_RULESETHD`) and all rule items (`ZASIS_RULESETITM`) that exist at this moment.
+
+**Keep in mind:**
+
+- The request contains the table keys, not the values. The values are read when the request is **released**, so later changes to already recorded entries are included.
+- Items added after recording are not included. Add the RuleSet to the request again; entries it already contains are not recorded twice.
+- An item that was deleted before the RuleSet was recorded is not deleted in the target system.
+- Catalog entries are not recorded. If items use **Custom Logic** or an **Event Producer**, the classes and their catalog entries must exist in the target system.
+- The RuleSet keeps its internal UUID. If the target system already has another RuleSet with the same ID but a different UUID (for example created there by hand), the import fails or conflicts. Delete that RuleSet in the target system first.
+- Change recording must be active for the client (transaction `SCC4`). Otherwise the action reports that nothing was recorded.
 
 ---
 
