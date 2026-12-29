@@ -100,7 +100,8 @@ authorized control request.
   certificate, point `NODE_EXTRA_CA_CERTS` to the CA file.
 - Check that the RuleSet matches the
   [seed definition](../../__test/integration/sap-seed.mjs) and that the client's
-  effective `BULK_MAX` matches the boundary assumed by the
+  effective `BULK_MAX`, `BODY_MAX`, `INPUT_MAX` and `CTX_MAX` match the
+  boundaries assumed by the
   [shared scenarios](../../__test/integration/scenarios.mjs). A custom limit can
   change which requests succeed.
 

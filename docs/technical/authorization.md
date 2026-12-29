@@ -46,7 +46,7 @@ Catalog and RuleSet CDS entities are protected via DCL roles in `src/auth/` and 
 - `ZASIS_AC_EVTPRODCATALOG` and `ZASIS_AC_C_EVTPRODCATALOG`
 - `ZASIS_AC_CONFIG` and `ZASIS_AC_C_CONFIG` (key field `ConfigKey` is mapped to `ZASIS_RULE`)
 
-The configuration reader `ZASIS_CL_CONFIG` (used at runtime, e.g. for the bulk item limit) reads table `ZASIS_CONFIG` directly and performs no authorization check.
+The configuration reader `ZASIS_CL_CONFIG` (used at runtime, e.g. for the bulk item limit and the input limits) reads table `ZASIS_CONFIG` directly and performs no authorization check.
 
 ### ABAP API (`ZASIS_CL_INTERPRETER`)
 
