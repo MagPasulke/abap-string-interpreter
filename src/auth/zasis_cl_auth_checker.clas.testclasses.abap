@@ -7,6 +7,8 @@ CLASS ltcl_auth_checker DEFINITION FINAL FOR TESTING
     METHODS teardown.
     METHODS create_requires_01_for_id FOR TESTING RAISING zasis_cx_no_auth.
     METHODS change_requires_02_for_id FOR TESTING RAISING zasis_cx_no_auth.
+    METHODS read_requires_03_for_id FOR TESTING RAISING zasis_cx_no_auth.
+    METHODS execute_requires_16_for_id FOR TESTING RAISING zasis_cx_no_auth.
 ENDCLASS.
 
 CLASS ltcl_auth_checker IMPLEMENTATION.
@@ -17,7 +19,11 @@ CLASS ltcl_auth_checker IMPLEMENTATION.
         ( VALUE #( ( fieldname = 'ACTVT' fieldvalues = VALUE #( ( lower_value = '01' ) ) )
                    ( fieldname = 'ZASIS_RULE' fieldvalues = VALUE #( ( lower_value = 'CREATE_ONLY' ) ) ) ) )
         ( VALUE #( ( fieldname = 'ACTVT' fieldvalues = VALUE #( ( lower_value = '02' ) ) )
-                   ( fieldname = 'ZASIS_RULE' fieldvalues = VALUE #( ( lower_value = 'CHANGE_ONLY' ) ) ) ) ) ) ) ).
+                   ( fieldname = 'ZASIS_RULE' fieldvalues = VALUE #( ( lower_value = 'CHANGE_ONLY' ) ) ) ) )
+        ( VALUE #( ( fieldname = 'ACTVT' fieldvalues = VALUE #( ( lower_value = '03' ) ) )
+                   ( fieldname = 'ZASIS_RULE' fieldvalues = VALUE #( ( lower_value = 'READ_ONLY' ) ) ) ) )
+        ( VALUE #( ( fieldname = 'ACTVT' fieldvalues = VALUE #( ( lower_value = '16' ) ) )
+                   ( fieldname = 'ZASIS_RULE' fieldvalues = VALUE #( ( lower_value = 'EXECUTE_ONLY' ) ) ) ) ) ) ) ).
     cl_aunit_authority_check=>get_controller( )->restrict_authorizations_to(
       cl_aunit_authority_check=>create_auth_object_set( VALUE #( ( role_authorizations = role ) ) ) ).
   ENDMETHOD.
@@ -41,6 +47,26 @@ CLASS ltcl_auth_checker IMPLEMENTATION.
     TRY.
         checker->check_change( 'CREATE_ONLY' ).
         cl_abap_unit_assert=>fail( msg = 'Create authorization must not grant change' ).
+      CATCH zasis_cx_no_auth.
+        RETURN.
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD read_requires_03_for_id.
+    checker->check_read( 'READ_ONLY' ).
+    TRY.
+        checker->check_read( 'EXECUTE_ONLY' ).
+        cl_abap_unit_assert=>fail( msg = 'Execute authorization must not grant read' ).
+      CATCH zasis_cx_no_auth.
+        RETURN.
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD execute_requires_16_for_id.
+    checker->check_execute( 'EXECUTE_ONLY' ).
+    TRY.
+        checker->check_execute( 'READ_ONLY' ).
+        cl_abap_unit_assert=>fail( msg = 'Read authorization must not grant execute' ).
       CATCH zasis_cx_no_auth.
         RETURN.
     ENDTRY.
