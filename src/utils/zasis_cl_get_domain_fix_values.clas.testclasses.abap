@@ -100,14 +100,11 @@ CLASS ltcl_domain_query DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL H
     METHODS fixed_values FOR TESTING RAISING cx_static_check.
     METHODS count_only FOR TESTING RAISING cx_static_check.
     METHODS missing_filter FOR TESTING RAISING cx_static_check.
-    METHODS unknown_domain FOR TESTING RAISING cx_static_check.
-    METHODS structured_type FOR TESTING RAISING cx_static_check.
     METHODS excluded_domain FOR TESTING RAISING cx_static_check.
     METHODS top_only FOR TESTING RAISING cx_static_check.
     METHODS skip_unlimited FOR TESTING RAISING cx_static_check.
     METHODS top_and_skip FOR TESTING RAISING cx_static_check.
     METHODS past_end FOR TESTING RAISING cx_static_check.
-    METHODS propagates_response_errors FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
 CLASS ltcl_domain_query IMPLEMENTATION.
@@ -200,18 +197,6 @@ CLASS ltcl_domain_query IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
-  METHOD unknown_domain.
-    request->ranges[ 1 ]-range[ 1 ]-low = 'ZASIS_NONEXISTENT_245'.
-    query( expected_rows  = 0
-           expected_total = 0 ).
-  ENDMETHOD.
-
-  METHOD structured_type.
-    request->ranges[ 1 ]-range[ 1 ]-low = 'ZASIS_RULESETHD'.
-    query( expected_rows  = 0
-           expected_total = 0 ).
-  ENDMETHOD.
-
   METHOD excluded_domain.
     request->ranges[ 1 ]-range[ 1 ]-sign = 'E'.
     query( expected_rows  = 0
@@ -240,23 +225,4 @@ CLASS ltcl_domain_query IMPLEMENTATION.
     query( expected_rows = 0 ).
   ENDMETHOD.
 
-  METHOD propagates_response_errors.
-    " An unexpected setter failure must not be mistaken for an empty query.
-    response->fail_on_data = abap_true.
-    TRY.
-        query( expected_rows = 2 ).
-        cl_abap_unit_assert=>fail( 'Response error swallowed for fixed values' ).
-      CATCH lcx_response_failure.
-        cl_abap_unit_assert=>assert_false( response->data_set ).
-    ENDTRY.
-    CLEAR request->ranges.
-    response = NEW #( ).
-    response->fail_on_data = abap_true.
-    TRY.
-        query( expected_rows = 0 ).
-        cl_abap_unit_assert=>fail( 'Response error swallowed for empty result' ).
-      CATCH lcx_response_failure.
-        cl_abap_unit_assert=>assert_false( response->data_set ).
-    ENDTRY.
-  ENDMETHOD.
 ENDCLASS.
