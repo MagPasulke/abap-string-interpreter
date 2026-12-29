@@ -48,7 +48,7 @@ Requirements and notes:
 
 After the pull, open a binding in ADT to check that it is published and to start the Fiori Elements preview.
 
-The configuration and both catalogs are maintained in the SAP standard app F4579 *Custom Business Configurations*; no separate Fiori app is needed. The app must be available in your Fiori Launchpad. Maintenance requires `ZASIS_GRL` (see [Configuration Maintenance](authorization.md#configuration-maintenance) and [Catalog Maintenance](authorization.md#catalog-maintenance)).
+The configuration and both catalogs are maintained in the SAP standard app F4579 *Custom Business Configurations*; no separate Fiori app is needed. The app must be available in your Fiori Launchpad. Maintenance requires `ZASIS_CFG` for the configuration and `ZASIS_GRL` for the catalogs (see [Configuration Maintenance](authorization.md#configuration-maintenance) and [Catalog Maintenance](authorization.md#catalog-maintenance)).
 
 ---
 
