@@ -1,5 +1,5 @@
 import { defineAbapConfig } from '@abap/stryker-config';
-import { ensureMutationLibs } from './scripts/mutation-libs.ts';
+import { mutationLibs } from './scripts/mutation-libs.ts';
 
 // Mutation testing of the ABAP Unit tests (npm run mutation), see docs/technical/testing.md
 export default defineAbapConfig({
@@ -12,7 +12,8 @@ export default defineAbapConfig({
   concurrency: 4,
   abap: {
     sourceDirs: ['src'],
-    dependencyDirs: ensureMutationLibs(),
+    // dependencyDirs and openAbap: the libraries of abap_transpile.json at the same commits
+    ...mutationLibs(),
     version: 'v758',
     transpileConfig: 'abap_transpile.json',
   },

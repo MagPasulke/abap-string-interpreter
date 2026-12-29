@@ -3,10 +3,10 @@
 // stryker-abap transpiles src/ itself and does not read "libs" of
 // abap_transpile.json. Without the libraries, the classes that need them are
 // left out of the run with only a warning, so stryker.config.mjs calls
-// ensureMutationLibs() and a run cannot start without them.
+// mutationLibs() and a run cannot start without them.
 //
-// The library list comes from abap_transpile.json, the commits from COMMITS
-// below: a mutation score is only comparable if the libraries stay the same.
+// The libraries and their commits come from abap_transpile.json, so the
+// mutation tests use the same ones as `npm run unit`.
 
 import { execFileSync } from "node:child_process"
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs"
@@ -14,39 +14,51 @@ import path from "node:path"
 
 const LIBS_DIR = ".stryker-abap/deps"
 
-/** Not listed in COMMITS: stryker-abap clones it at the commit its release was tested with. */
+/** Not cloned here: stryker-abap does that itself and only needs the commit. */
 const OPEN_ABAP_CORE = "https://github.com/open-abap/open-abap-core"
-
-/** Pinned commit per library URL of abap_transpile.json. */
-const COMMITS: Record<string, string> = {
-  "https://github.com/open-abap/express-icf-shim": "974041b5188a98a323c795d98f0d9a2cc9989b17",
-  "https://github.com/open-abap/open-abap-rap": "756508b6c36e03f55aa003778ffc10714b95565d",
-  "https://github.com/open-abap/open-abap-sadl": "8786897b858c082a253d5a1c78e0463c98e8a493",
-}
 
 /** The part of abap_transpile.json this script reads. */
 interface TranspileConfig {
-  /** Libraries the transpiler clones for the regular unit tests */
-  libs: { url: string }[]
+  /** Libraries of the regular unit tests; `ref` is optional for the transpiler, but not here */
+  libs: { url: string, ref?: string }[]
+}
+
+/** The options of stryker-abap that name the libraries. */
+interface MutationLibs {
+  /** Source folder of each library except open-abap-core, relative to the project */
+  dependencyDirs: string[]
+  /** Commit of open-abap-core */
+  openAbap: { commit: string }
 }
 
 /**
- * Clones the libraries that are missing in .stryker-abap/deps/.
+ * Reads the libraries from abap_transpile.json and clones those that are
+ * missing in .stryker-abap/deps/.
  *
- * @returns The source folder of each library, relative to the project
- * @throws If abap_transpile.json has a library without a pinned commit, or if git fails
+ * @returns The library options for the `abap` section of stryker.config.mjs
+ * @throws If a library has no full commit SHA as `ref`, if open-abap-core is missing, or if git fails
  */
-export function ensureMutationLibs(): string[] {
+export function mutationLibs(): MutationLibs {
   const { libs } = JSON.parse(readFileSync("abap_transpile.json", "utf8")) as TranspileConfig
-  return libs.filter(({ url }) => url !== OPEN_ABAP_CORE).map(({ url }) => {
-    const commit = COMMITS[url]
-    if (!commit) throw new Error(`${url} has no pinned commit, add it to COMMITS in scripts/mutation-libs.ts`)
+  const dependencyDirs: string[] = []
+  let coreCommit: string | undefined
+  for (const { url, ref } of libs) {
+    // A branch or tag can move, but an existing folder is never fetched again
+    if (!ref || !/^[0-9a-f]{40}$/.test(ref)) {
+      throw new Error(`${url} needs a full commit SHA as "ref" in abap_transpile.json`)
+    }
+    if (url === OPEN_ABAP_CORE) {
+      coreCommit = ref
+      continue
+    }
     // The commit is part of the path because stryker-abap does not hash files
     // below .stryker-abap/: with a fixed path, a new commit would reuse the old build
-    const dir = `${LIBS_DIR}/${path.posix.basename(url)}-${commit}`
-    if (!existsSync(dir)) clone(url, commit, dir)
-    return `${dir}/src`
-  })
+    const dir = `${LIBS_DIR}/${path.posix.basename(url)}-${ref}`
+    if (!existsSync(dir)) clone(url, ref, dir)
+    dependencyDirs.push(`${dir}/src`)
+  }
+  if (!coreCommit) throw new Error(`${OPEN_ABAP_CORE} is missing in "libs" of abap_transpile.json`)
+  return { dependencyDirs, openAbap: { commit: coreCommit } }
 }
 
 /**
@@ -54,7 +66,7 @@ export function ensureMutationLibs(): string[] {
  * so an interrupted clone is not taken for a complete one.
  *
  * @param url - Repository URL
- * @param commit - Full commit hash
+ * @param commit - Full commit SHA
  * @param dir - Target folder, must not exist
  */
 function clone(url: string, commit: string, dir: string): void {

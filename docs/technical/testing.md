@@ -231,7 +231,7 @@ npx stryker-abap survivors          # undetected mutants of the last run, with t
 
 **Maintenance:**
 
-- `stryker.config.mjs` has the configuration, `scripts/mutation-libs.ts` the pinned commits of the open-abap libraries. A library added to `abap_transpile.json` needs a commit there, otherwise the run stops with an error.
+- `stryker.config.mjs` has the configuration. `scripts/mutation-libs.ts` fetches the open-abap libraries listed in `abap_transpile.json`, at the commits given there. A library without a commit stops the run with an error.
 - The `@abap/stryker-*` versions are pinned exactly in `package.json`. They in turn need exact versions of `@abaplint/cli`, `@abaplint/runtime` and `@abaplint/transpiler-cli`. Update these packages together and check with `npm ls @abaplint/runtime @abaplint/transpiler-cli` that each is installed only once. Otherwise mutation testing uses a different transpiler than `npm run unit`.
 
 ---
