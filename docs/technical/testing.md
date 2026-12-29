@@ -1,277 +1,145 @@
 # Testing
 
-ZASIS uses three complementary test layers. Each layer covers different concerns and runs in a different environment. Understanding which layer covers what is important for knowing where to add or update tests when making a change.
+Choose the test layer by the question you need to answer. ABAP Unit isolates a
+decision, HTTP scenarios check what a client observes, and tests on SAP exercise
+the deployed service in its target environment. A change to an error response
+can warrant both a focused test for the decision and a shared scenario for the
+public contract.
 
-For the philosophy behind off-stack testing and the toolchain that enables it, see [Off-Stack Development](off-stack-development.md).
+See [package.json](../../package.json) for the commands and
+[Off-Stack Development](off-stack-development.md) for how the local runtime
+works.
 
----
+## ABAP Unit
 
-## Quick Reference
+`npm run unit` transpiles the selected ABAP sources and runs their ABAP Unit
+tests in Node.js. Tests control the dependencies that matter to each decision.
+For example, the interpreter can call a stand-in for an extension so the test
+can inspect what it received.
 
-| | ABAP Unit Tests | ICF Shim Tests | HTTP Integration Tests |
-|---|---|---|---|
-| **Command** | `npm run unit` | `npm run icf-test` | `npm run sap-test` |
-| **Runs where** | Node.js (transpiled) | Node.js (transpiled + Express) | Against live SAP system |
-| **Needs SAP?** | No | No | Yes |
-| **Speed** | ~2s | ~400ms | ~5s+ |
-| **Scope** | Single class, mocked deps | Full HTTP stack, SQLite DB | Full system, real auth, HANA |
+The
+[RuleSet factory tests](../../src/bo/zasis_cl_ruleset_factory.clas.testclasses.abap)
+use ABAP SQL test doubles to supply records. An injected authorization checker
+can deny access after the cache is populated, verifying that even a cache hit
+requires read authorization. Tests of the default checker use
+`CL_AUNIT_AUTHORITY_CHECK` to restrict permissions.
 
-The first two run in CI on every push and PR. The HTTP integration tests run manually from a developer machine against a SAP system; they are not part of CI.
+At the HTTP boundary, Unit tests cover
+[request validation](../../src/srv/zasis_cl_http_requ_validator.clas.testclasses.abap),
+[status handling in the core](../../src/srv/zasis_cl_http_handler_core.clas.testclasses.abap)
+and
+[the HTTP service adapter](../../src/srv/zasis_cl_http_handler_cld.clas.testclasses.abap)
+without opening a network connection. Running ABAP Unit on SAP checks the code
+in the native runtime; any doubles still control the dependencies they replace.
 
----
+## HTTP integration
 
-## Layer 1: ABAP Unit Tests
+Put client-visible behavior in the
+[shared scenarios](../../__test/integration/scenarios.mjs). Both runners call
+`sharedTests` with a request helper and a RuleSet ID for their target. The same
+assertions then check how routing, validation, RuleSet loading, interpretation
+and serialization work together.
 
-**Command:** `npm run unit`
+### ICF shim
 
-**What runs:** ABAP Unit test classes decorated with `FOR TESTING`, transpiled to JavaScript and executed in Node.js via the abaplint transpiler.
+`npm run icf-test` sends HTTP requests through the
+[transpiled SICF handler](off-stack-development.md#icf-shim) using the build
+from `npm run unit`. The [shim runner](../../__test/integration/icf.test.mjs)
+owns its in-memory database. Keep cases that require inconsistent records or
+changes to shared configuration here when the SAP runner cannot safely create
+that state.
 
-**Test files:**
+Account for state retained in the RuleSet cache across requests. The runner also
+normalizes some unquoted values from the transpiled JSON serializer before
+parsing. Verify exact wire formatting on SAP when it matters.
 
-| File | What it covers |
-|---|---|
-| `src/bo/zasis_cl_interpreter.clas.testclasses.abap` | Interpreter logic — 34 test methods |
-| `src/utils/zasis_cx_exc.clas.testclasses.abap` | Exception message text consistency |
-| `src/bo/zasis_cx_ruleset_ui.clas.testclasses.abap` | RAP exception message text consistency |
+### SAP service
 
-**What is tested:**
+`npm run sap-test` runs the
+[shared contract against SAP](../../__test/integration/sap.test.mjs) with the
+configured user, client and data. This exercises the deployed endpoint, native
+serialization and database access along the paths the requests take.
 
-The interpreter class is tested in complete isolation. All external dependencies are replaced by local mock implementations injected via constructor:
+The [SAP-only authentication tests](../../__test/integration/sap-auth.test.mjs)
+send requests **without credentials**. A `401` or `403` demonstrates rejection,
+which can happen before the handler runs. To establish that a business
+authorization is enforced, authenticate a user who can reach the service but
+lacks the relevant permission, and verify the application denial against an
+authorized control request.
 
-| Mock | Replaces |
-|---|---|
-| `ltcl_auth_checker_mock` | `ZASIS_IF_AUTH_CHECKER` |
-| `ltcl_event_producer_mock` | `ZASIS_IF_EVENT_PRODUCER` |
-| `ltcl_ev_producer_resolver_mock` | `ZASIS_IF_EV_PRODUCER_RESOLVER` |
-| `ltcl_customlogic_mock` | `ZASIS_IF_CUSTOMLOGIC` |
-| `ltcl_customlogic_resolver_mock` | `ZASIS_IF_CUSTOMLOGIC_RESOLVER` |
+### SAP test setup
 
-Scenarios covered include: Match and Replace extraction, no-match behaviour, invalid rule type exception, multiple items in a RuleSet, offset trimming, authorization denial, event producer invocation (on match, not on no-match, correct parameters, error swallowing, context forwarding, resolver routing), custom logic (positive case, class not found, context forwarding, combined with event producer, error swallowing), empty input string exception, context passthrough, and mixed item types.
-
-**What is NOT tested:** HTTP layer, factory and database interaction, JSON serialization, real authorization, real database queries.
-
----
-
-## Layer 2: ICF Shim Integration Tests
-
-**Command:** `npm run icf-test`
-
-**What runs:** A Node.js Express server hosting the transpiled `ZASIS_CL_HTTP_HANDLER_CORE`, seeded with an in-memory SQLite database. Real HTTP requests are sent against this server using Node's built-in test runner.
-
-**Test files:**
-
-| File | Role |
-|---|---|
-| `__test/integration/icf.test.mjs` | Test runner — sends HTTP requests, asserts responses |
-| `__test/integration/scenarios.mjs` | Shared test scenarios (reused by SAP tests) |
-| `__test/integration/helpers/icf-server.mjs` | Starts the Express + shim server, seeds SQLite |
-| `__test/integration/serve.mjs` | Standalone server entry point for `npm run icf-server` |
-
-**Full stack under test:**
-
-```
-HTTP request
-  → Express
-    → ICF shim (express-icf-shim)
-      → ZASIS_CL_HTTP_HANDLER (SICF entry point, transpiled)
-        → ZASIS_CL_HTTP_HANDLER_CORE (routing, validation, interpreter)
-          → ZASIS_CL_RULESET_FACTORY (SQLite via @abaplint/database-sqlite)
-            → ZASIS_CL_INTERPRETER (transpiled)
-              → /UI2/CL_JSON (transpiled)
-                → HTTP response
-```
-
-**Scenarios covered:**
-
-| Scenario | What is verified |
-|---|---|
-| POST — successful extraction | Happy path end-to-end, result JSON structure |
-| POST — no match for unknown tags | Interpreter no-match behaviour |
-| POST — context returned in output | Context round-trip through the full stack |
-| POST — empty string | Returns HTTP 400 with error envelope |
-| POST — unknown RuleSet | Returns HTTP 400, factory exception handling |
-| POST — wrong Content-Type | Returns HTTP 400, validation logic |
-| GET — returns header and items | GET routing and RuleSet serialization |
-| GET — unknown RuleSet | Returns HTTP 400 on GET path |
-| PUT | Returns HTTP 405, unsupported method handling |
-
-**Error response format:** All errors return a structured JSON envelope:
-
-```json
-{
-  "ERROR": {
-    "CODE": "ZASIS_MSGS/015",
-    "MESSAGE": "String to interpret must not be empty",
-    "STATUS": "400"
-  }
-}
-```
-
-**Known limitations in the shim environment:**
-
-- `AUTHORITY-CHECK` is a no-op — authorization cannot be tested here
-- `/UI2/CL_JSON` serializes integer-valued strings without quotes in some edge cases (unquoted hex values)
-- The static RuleSet cache persists across test cases within a single server lifecycle; tests that depend on cache isolation must account for this
-- ABAP class names in transpiled output follow a JS naming convention (`ZasisClRulesetFactory`) — this is relevant only when debugging transpiler output
-
-**Running a local server for manual testing:**
-
-```bash
-npm run icf-server
-# Server starts on http://localhost:3040
-```
-
----
-
-## Layer 3: HTTP Integration Tests (SAP)
-
-**Command:** `npm run sap-test` / `npm run sap-auth-test`
-
-**What runs:** The same shared scenarios from `scenarios.mjs` are executed against a real running SAP system. A separate auth test file covers 401/403 cases that cannot be replicated in the ICF shim.
-
-Both runners call `sharedTests()` from `scenarios.mjs`, so they always cover the same scenarios. There are two exceptions: authorization runs only on SAP, and scenarios that need a system state `sap-test` cannot or must not create (duplicate RuleSet IDs, changing `BULK_MAX` values) run only in the ICF shim.
-
-**Prerequisites:**
-
-- A SAP system with ZASIS installed and the HTTP service or SICF node active (recommended: `/zasis/api`, see [Installation](installation.md))
-- The RuleSet `MySample` in the target client, with two MATCH rules: `MaterialNo` = `<A7X>([^<]*)` (offset pre 5) and `DeliveryNo` = `<B52H>([^<]*)` (offset pre 6). `npm run sap-seed` creates it, see [Seeding the test RuleSet](#seeding-the-test-ruleset)
-- A bulk item limit of 50: no `BULK_MAX` entry in the configuration (`ZASIS_CONFIG`), or the value `50`. With a higher limit, the scenario "More than 50 items" fails
-- Connection config in `__test/http/http-client.env.json` (gitignored — never committed):
-
-  ```json
-  {
-    "sap": {
-      "baseUrl": "https://<host>:<port>/zasis/api",
-      "client": "001",
-      "user": "<user>",
-      "password": "<password>",
-      "ruleSetId": "MySample"
-    }
-  }
-  ```
-
-  The password is stored in plain text, so use a test user. Existing files with `auth_b64` (Base64 of `user:password`) instead of `user` and `password` still work.
-
-  `ruleSetId` is optional (default `MySample`). Additional `sap*` keys run the scenarios against further systems.
-- If the system's TLS certificate is not trusted by Node.js, point `NODE_EXTRA_CA_CERTS` to its CA file, e.g. `NODE_EXTRA_CA_CERTS=/path/to/ca.pem npm run sap-test`
+- [Activate the HTTP service or SICF node](installation.md). In the gitignored
+  `__test/http/http-client.env.json`, configure `sap` with `baseUrl` (including
+  the service path), `client`, `user` and `password`. Use a test account and
+  keep the file private. The
+  [connection helper](../../__test/integration/helpers/sap-client.mjs) also
+  accepts legacy `auth_b64` credentials. Base64 offers no secrecy.
+- Set `ruleSetId` to select a different fixture. Additional `sap*` entries let
+  the shared suite target other systems. If Node.js does not trust the server
+  certificate, point `NODE_EXTRA_CA_CERTS` to the CA file.
+- Check that the RuleSet matches the
+  [seed definition](../../__test/integration/sap-seed.mjs) and that the client's
+  effective `BULK_MAX` matches the boundary assumed by the
+  [shared scenarios](../../__test/integration/scenarios.mjs). A custom limit can
+  change which requests succeed.
 
 ### Seeding the test RuleSet
 
-`npm run sap-seed -- <env>` creates the test RuleSet with the two rules above. `<env>` is a key in `http-client.env.json`, e.g. `sap`. The command writes only to that system; `sap-test` never creates data itself.
+`sap-test` expects existing data. `npm run sap-seed -- <env>` writes only to the
+selected environment through the RuleSet OData service. It leaves an existing
+active RuleSet with the same ID unchanged, even if its rules differ.
 
-The script uses the OData V4 service of `ZASIS_UI_RULESET_O4` on the host from `baseUrl`, with the credentials and `ruleSetId` of the same entry. An existing active RuleSet with that ID is left unchanged, even if its rules differ.
+Seeding requires the published `ZASIS_UI_RULESET_O4` binding, service start
+authorization and [create and display permissions](authorization.md) for
+`ZASIS_GRL`. The attachment field also requires OData V4 virus scan
+configuration even when no file is sent. Activate `/IWBEP/V4/ODATA_UPLOAD` in
+`VSCANPROFILE` with a scanner. For a test system without a scanner, see SAP Note
+3027559 on _Omit Exceptions for Virus Scan_ in `/IWFND/VIRUS_SCAN`.
 
-The system needs:
+## Line coverage
 
-- The service binding `ZASIS_UI_RULESET_O4` published
-- A user with `ZASIS_GRL` for create (`01`) and display (`03`), plus the start authorization for the OData service (see [Authorization](authorization.md))
-- The virus scan for OData V4 uploads configured. The RuleSet has an attachment field, so without this setup even a RuleSet without a file is rejected with "Virus scan profile /IWBEP/V4/ODATA_UPLOAD is not active". Either activate the profile in transaction `VSCANPROFILE` (needs a virus scanner), or, on a test system without a scanner, select *Omit Exceptions for Virus Scan* for V4 in transaction `/IWFND/VIRUS_SCAN` (see SAP note 3027559)
+**Which code did the tests reach?** The
+[coverage script](../../scripts/coverage-report.ts) maps JavaScript execution
+back to ABAP with the transpiler's source maps. It reports Unit and ICF
+separately and together. A line counts as covered if either suite executes any
+mapped part of it. This can leave a branch untested or a result unchecked.
 
-**What only this layer covers:**
+After `npm run unit`, `npm run coverage` writes `coverage/coverage.md` and
+`coverage/coverage.json`. Use `--detail <file>` to locate missed lines. The
+[coverage workflow](../../.github/workflows/coverage.yml) publishes the table in
+the run summary and both files as an artifact.
 
-- Real `AUTHORITY-CHECK` execution and 403 responses
-- Real HANA database — actual SELECT against `ZASIS_RULESETHD` / `ZASIS_RULESETITM`
-- CDS view access control (DCL)
-- TLS and network handling
-- Exact `/UI2/CL_JSON` behaviour on a real ABAP kernel (no shim quirks)
+## Mutation testing
 
----
+**Would the tests notice a change?** Mutation testing introduces small changes
+to ABAP and checks the response of each suite. For example, a request well below
+a limit can execute the comparison while leaving a change from `>` to `>=`
+undetected. A request exactly at the limit distinguishes the two.
 
-## Coverage Summary
+| Combined outcome | Interpretation |
+| --- | --- |
+| `Killed` | One or both suites detected the change. It counts once. |
+| `Survived` | Tests reached the change but missed its effect. |
+| `NoCoverage` | Neither suite reached the change. |
+| `CompileError` | The mutant could not compile. Detection is unknown. |
 
-| Concern | Unit | ICF Shim | HTTP/SAP |
-|---|:---:|:---:|:---:|
-| Interpreter logic (Match/Replace/offsets) | ✅ | ✅ | ✅ |
-| Auth denial (403) | ✅ mock | — | ✅ |
-| Event producer integration | ✅ mock | — | — |
-| Custom logic integration | ✅ mock | — | — |
-| HTTP routing | — | ✅ | ✅ |
-| Request validation | — | ✅ | ✅ |
-| JSON serialization | — | ✅* | ✅ |
-| DB read (factory) | — | ✅ SQLite | ✅ HANA |
-| Context round-trip | ✅ | ✅ | ✅ |
-| Method not allowed (405) | — | ✅ | ✅ |
-| HTTP status codes | — | ✅ | ✅ |
-| Real auth infrastructure | — | — | ✅ |
-| CDS / Access Control | — | — | ✅ implicit |
-| Exception message texts | ✅ | — | — |
+`npm run mutation` measures Unit alone. A path exercised only through HTTP can
+appear uncovered there. `npm run mutation:icf` adds the shim and saves local
+work by skipping ICF reruns for mutants already killed by Unit. `NotRun` gives
+no independent evidence about ICF. For the
+[PR comparison](cicd.md#pull-request-mutation-check),
+`npm run mutation:icf -- --full` tests every ICF-reachable mutant independently,
+including Unit kills.
 
-*JSON serialization in ICF shim has known quirks with unquoted hex values.
+Open `reports/mutation/mutation.html` for the last run's source view and failing
+tests. After a combined run, `mutation.json` retains the Unit results and
+`combined.json` contains both suites' outcomes. Check that the run completed
+before interpreting gaps. Only code included in the measurement can contribute,
+and some changes are behaviorally equivalent.
 
----
-
-## Mutation Testing
-
-**Command:** `npm run mutation`
-
-Mutation testing checks the ABAP Unit tests themselves. [stryker-abap](https://github.com/tobiashofmann/stryker-abap) puts small bugs (mutants) into the code, e.g. `>` instead of `>=` or a removed statement, and runs the tests against each one:
-
-| Status | Meaning |
-|---|---|
-| Killed | A test fails, the bug is noticed |
-| Survived | Tests run the code, but none of them notices the bug: often a missing case or assertion |
-| NoCoverage | No ABAP Unit test runs the code |
-| CompileError | The mutant is not valid ABAP, it does not count |
-
-The command prints every undetected mutant and a score per file, and writes the full report to `reports/mutation/mutation.html`. It takes about 15 seconds and needs `git` and network access on the first run, which clones the open-abap libraries to `.stryker-abap/`.
-
-```bash
-npm run mutation                    # all classes
-npm run mutation -- --since main    # only methods changed since main, and objects whose tests changed
-npx stryker-abap survivors          # undetected mutants of the last run, with the tests that cover them
-```
-
-The [pull request check](cicd.md#pull-request-mutation-check) compares individual survivors. The workflow summary shows ABAP Unit, ICF and combined deltas and links both interactive reports. Mutation testing runs separately from `npm test`.
-
-**Reading the result:**
-
-- `npm run mutation` runs only ABAP Unit. Code reached only by the ICF shim is listed as NoCoverage in that report.
-- `ZBP_*` classes are missing, because `abap_transpile.json` excludes them.
-- `AUTHORITY-CHECK` always succeeds in open-abap unless a test restricts the authorizations with `CL_AUNIT_AUTHORITY_CHECK`. Without such a test, mutants in the branch for a denied authorization stay undetected.
-- Some mutants do not change the behavior (equivalent mutants), and no test can kill them. A score of 100 % is not a goal.
-- If a class cannot be transpiled, it is left out with only a warning at the start of the output.
-
-### Local combined Unit and ICF report
-
-With `--full`, ICF also tests every reachable mutant killed by Unit. Only compile errors have `NotRun` in this mode. The faster default `npm run mutation:icf` uses the shortcut described below and suffices for local combined totals. The PR checker requires full results.
-
-```bash
-npm ci
-npm run mutation:icf -- --full                # PR mode: run every ICF-covered mutant independently
-node --test scripts/mutation-results.test.mjs  # aggregation and failure checks
-node --test scripts/mutation-report.test.mjs   # verify generated reports and an ICF-only kill
-node --test scripts/mutation-check.test.mjs    # verify identity, transitions and report integrity
-```
-
-Use Node.js 26. Run one mutation command at a time per checkout: the commands share `.stryker-abap/` and `reports/mutation/`. Both combined modes run Unit first. Open `reports/mutation/mutation.html` for the interactive combined result. `mutation.json` remains the original Unit report and `combined.json` supplies the final statuses. ICF links in the Tests tab identify scenarios that failed with the mutant active. Per-test coverage and timings come from Unit only. `npm run mutation` alone still produces a Unit-only page. No SAP connection or separate `npm run unit` build is needed.
-
-Test inventories follow the checkout automatically. Adding, renaming or removing tests requires no count updates.
-
-- **ABAP Unit:** The runner uses `@abaplint/core` to parse `*.clas.testclasses.abap` in the input folders selected by `abap_transpile.json`, respecting its include and exclude filters. It compares the global class, local test class and `FOR TESTING` method names with the Unit report, including methods inherited within the same test include. A missing or unexpected name is reported even if the total count stays the same.
-- **ICF:** The baseline runs the shim scenarios with every original ABAP branch enabled. Each registered test and suite must finish. Every mutant run must match the baseline's ordered suite names and suite-qualified test names. Empty runs and skipped, cancelled or pending tests are rejected. A scenario absent from registration in the baseline and all reruns cannot be detected by this comparison.
-
-The runner also checks ABAP source locations, loaded mutation IDs and HTTP class coverage. It switches one mapped guard at a time for mutants reached by ICF. The default mode skips Unit kills. Up to four fresh Node processes run concurrently, each with its own runtime, in-memory database and OS-assigned port.
-
-`summary` counts outcomes by suite and overall. Each `mutants` entry has the original ABAP `file` and `location`, a shared `id`, `unit` and `icf` outcomes, and one combined `status`. `NotRun` means Unit already killed a covered mutant or compilation failed. ICF kills include failing test names. A kill by either suite wins; otherwise a reached mutant survives and an unreached one has `NoCoverage`. Count `CompileError` separately.
-
-An invalid baseline stops the command before writing a combined report. Check `complete` before using results: a timeout (20 seconds per ICF process), incomplete run or unexpected error makes the command exit nonzero. Inspect `error` on affected rows. The runner depends on the pinned stryker-abap guard format.
-
-### Maintenance
-
-- `stryker.config.mjs` has the configuration. `scripts/mutation-libs.ts` fetches the open-abap libraries listed in `abap_transpile.json`, at the commits given there. A library without a commit stops the run with an error.
-- The `@abap/stryker-*` versions are pinned exactly in `package.json`. They in turn need exact versions of `@abaplint/cli`, `@abaplint/runtime` and `@abaplint/transpiler-cli`. Update these packages together and check with `npm ls @abaplint/runtime @abaplint/transpiler-cli` that each is installed only once. Otherwise mutation testing uses a different transpiler than `npm run unit`.
-
----
-
-## When to Add or Update Tests
-
-| Change type | Update |
-|---|---|
-| New or modified interpreter logic | ABAP Unit tests |
-| New event producer or custom logic behaviour | ABAP Unit tests (via mocks) |
-| New HTTP route or method | Shared integration scenarios (ICF shim + HTTP/SAP) |
-| Changed request or response JSON structure | Shared integration scenarios (ICF shim + HTTP/SAP) |
-| Changed validation logic | Shared integration scenarios (ICF shim + HTTP/SAP) |
-| New authorization rule | HTTP/SAP auth tests |
-| Pre-merge confidence check (no SAP) | `npm test` + `npm run icf-test` |
-| Final validation before release | HTTP/SAP tests + ABAP Unit on SAP via ADT |
+Mutation runs share working files, so run one at a time per checkout. The
+[mutation configuration](../../stryker.config.mjs) uses
+[pinned libraries](../../scripts/mutation-libs.ts) fetched with Git. Keep the
+mutation tooling and abaplint dependencies compatible when updating them so both
+use the same transpiler and runtime.
