@@ -10,16 +10,18 @@ CLASS ltcl_global_authorization DEFINITION FINAL FOR TESTING
 
     METHODS teardown.
 
-    METHODS ruleset_auth_grants_nothing FOR TESTING.
-    METHODS create_requires_01 FOR TESTING.
-    METHODS update_requires_02 FOR TESTING.
-    METHODS delete_requires_06 FOR TESTING.
+    METHODS ruleset_auth_grants_nothing FOR TESTING RAISING cx_static_check.
+    METHODS create_requires_01 FOR TESTING RAISING cx_static_check.
+    METHODS update_requires_02 FOR TESTING RAISING cx_static_check.
+    METHODS delete_requires_06 FOR TESTING RAISING cx_static_check.
 
     METHODS given_authorization
       IMPORTING
         object   TYPE string
         field    TYPE string
-        activity TYPE string.
+        activity TYPE string
+      RAISING
+        cx_static_check.
 
     METHODS assert_allowed
       IMPORTING
