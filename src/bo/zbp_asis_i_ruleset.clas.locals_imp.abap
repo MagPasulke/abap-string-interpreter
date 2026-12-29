@@ -10,6 +10,10 @@ CLASS lhc_rulesetitem DEFINITION INHERITING FROM cl_abap_behavior_handler.
       IMPORTING keys FOR RuleSetItem~checkCustomLogic. ##CALLED
     METHODS precheck_update FOR PRECHECK
       IMPORTING entities FOR UPDATE RuleSetItem ##CALLED.
+    "! Returns the error message for an invalid PCRE pattern; not bound if the pattern is valid
+    METHODS check_regex
+      IMPORTING !regex        TYPE zasis_interpretrule
+      RETURNING VALUE(result) TYPE REF TO zasis_cx_ruleset_ui.
 
 ENDCLASS.
 
@@ -25,21 +29,23 @@ CLASS lhc_rulesetitem IMPLEMENTATION.
     ENDIF.
 
     LOOP AT rulesetitems INTO DATA(rulesetitem).
-      TRY.
-          DATA(regex) = cl_abap_regex=>create_pcre( pattern = rulesetitem-InterpretationRule ) ##NEEDED.
-
-        CATCH cx_sy_regex cx_sy_invalid_regex_operation.
-
-          APPEND VALUE #( %tky = rulesetitem-%tky ) TO failed-rulesetitem.
-
-          APPEND VALUE #( %tky = rulesetitem-%tky
-                          %msg = NEW zasis_cx_ruleset_ui( textid   = zasis_cx_ruleset_ui=>invalid_regex
-                                                          severity = if_abap_behv_message=>severity-error
-                                                          regex    = rulesetitem-InterpretationRule ) )
-                 TO reported-rulesetitem.
-
-      ENDTRY.
+      DATA(message) = check_regex( rulesetitem-InterpretationRule ).
+      IF message IS BOUND.
+        APPEND VALUE #( %tky = rulesetitem-%tky ) TO failed-rulesetitem.
+        APPEND VALUE #( %tky = rulesetitem-%tky
+                        %msg = message ) TO reported-rulesetitem.
+      ENDIF.
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD check_regex.
+    TRY.
+        cl_abap_regex=>create_pcre( pattern = regex ).
+      CATCH cx_sy_regex cx_sy_invalid_regex_operation.
+        result = NEW #( textid   = zasis_cx_ruleset_ui=>invalid_regex
+                        severity = if_abap_behv_message=>severity-error
+                        regex    = regex ).
+    ENDTRY.
   ENDMETHOD.
 
   METHOD checkEventProducer.
@@ -141,21 +147,12 @@ CLASS lhc_rulesetitem IMPLEMENTATION.
       " was updated, not deleted.
       IF entity-%control-InterpretationRule = '01' AND entity-%control-InterpretationRule IS NOT INITIAL.
 
-        TRY.
-            DATA(regex) = cl_abap_regex=>create_pcre( pattern = entity-InterpretationRule ) ##NEEDED.
-
-          CATCH cx_sy_invalid_regex.
-
-            " invalid regex
-            APPEND VALUE #( %tky = entity-%tky ) TO failed-rulesetitem.
-
-            APPEND VALUE #( %tky = entity-%tky
-                            %msg = NEW zasis_cx_ruleset_ui( textid   = zasis_cx_ruleset_ui=>invalid_regex
-                                                            severity = if_abap_behv_message=>severity-error
-                                                            regex    = entity-InterpretationRule ) )
-                   TO reported-rulesetitem.
-
-        ENDTRY.
+        DATA(message) = check_regex( entity-InterpretationRule ).
+        IF message IS BOUND.
+          APPEND VALUE #( %tky = entity-%tky ) TO failed-rulesetitem.
+          APPEND VALUE #( %tky = entity-%tky
+                          %msg = message ) TO reported-rulesetitem.
+        ENDIF.
 
       ENDIF.
 
