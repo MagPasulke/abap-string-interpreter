@@ -461,14 +461,16 @@ CLASS ltcl_validator IMPLEMENTATION.
 
   METHOD test_body_max_length_ok.
     config->body_max_length = 5.
-    cut->validate_body( `12345` ).
+    mock->mock_body = `12345`.
+    cut->validate_body( ).
   ENDMETHOD.
 
   METHOD test_body_too_large.
     config->body_max_length = 5.
+    mock->mock_body = `123456`.
 
     TRY.
-        cut->validate_body( `123456` ).
+        cut->validate_body( ).
         cl_abap_unit_assert=>fail( msg = 'Expected exception' ).
       CATCH zasis_cx_exc INTO DATA(exc).
         assert_limit_exceeded( exc        = exc

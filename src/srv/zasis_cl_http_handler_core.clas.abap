@@ -180,13 +180,11 @@ CLASS zasis_cl_http_handler_core IMPLEMENTATION.
     DATA(ruleset_id) = _validator->extract_ruleset_id( ).
 
     _validator->validate_content_type( ).
-
-    DATA(body_text) = _request->get_body_text( ).
-    _validator->validate_body( body_text ).
+    _validator->validate_body( ).
 
     /ui2/cl_json=>deserialize(
       EXPORTING
-        json         = body_text
+        json         = _request->get_body_text( )
         assoc_arrays = abap_true
       CHANGING
         data         = request_body
@@ -212,13 +210,11 @@ CLASS zasis_cl_http_handler_core IMPLEMENTATION.
     DATA(ruleset_id) = _validator->extract_ruleset_id( ).
 
     _validator->validate_content_type( ).
-
-    DATA(body_text) = _request->get_body_text( ).
-    _validator->validate_body( body_text ).
+    _validator->validate_body( ).
 
     /ui2/cl_json=>deserialize(
       EXPORTING
-        json         = body_text
+        json         = _request->get_body_text( )
         assoc_arrays = abap_true
       CHANGING
         data         = request_body

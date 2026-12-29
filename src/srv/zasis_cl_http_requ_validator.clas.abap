@@ -34,8 +34,6 @@ CLASS zasis_cl_http_requ_validator DEFINITION
     "! Validates that the request body does not exceed the configured maximum size.
     "! Call this before the body is deserialized.
     METHODS validate_body
-      IMPORTING
-        body TYPE string
       RAISING
         zasis_cx_exc.
 
@@ -125,7 +123,7 @@ CLASS zasis_cl_http_requ_validator IMPLEMENTATION.
 
   METHOD validate_body.
     DATA(max_length) = _config->get_body_max_length( ).
-    IF strlen( body ) > max_length.
+    IF strlen( _request->get_body_text( ) ) > max_length.
       RAISE EXCEPTION NEW zasis_cx_exc( textid = zasis_cx_exc=>body_too_large
                                         limit  = max_length ).
     ENDIF.
