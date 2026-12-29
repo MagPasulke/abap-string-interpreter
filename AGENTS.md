@@ -156,7 +156,8 @@ The project has three test layers, each covering different concerns. For a full 
 | `npm run sap-seed -- <env>` | `node` | Creates the RuleSet needed by `sap-test` on the named SAP system, if it is missing |
 | `npm run sap-auth-test` | `node --test` | SAP-only auth tests (401/403) |
 | `npm run coverage` | `node scripts/coverage-report.ts` | Line coverage of `src/` per ABAP file (unit + ICF tests, via V8 coverage and the transpiler's source maps); needs `npm run unit` first. `-- --detail <file>` lists the uncovered lines. Report only, no threshold — runs in `.github/workflows/coverage.yml` |
-| `npm run mutation` | `stryker-abap run` | Mutation testing of the ABAP Unit tests with stryker-abap: puts small bugs into the transpiled code and lists those no test notices. Writes `reports/mutation/mutation.html`. Report only, no threshold, not part of `npm test` — runs weekly in `.github/workflows/mutation.yml`. See [`docs/technical/testing.md`](docs/technical/testing.md#mutation-testing) |
+| `npm run mutation` | `stryker-abap run` | ABAP Unit mutation report in `reports/mutation/mutation.html`. Separate from `npm test`. |
+| `npm run mutation:icf -- --full` | Unit + ICF | Independent results for both suites. [The PR workflow](docs/technical/cicd.md#pull-request-mutation-check) fails on new combined survivors and `Killed → NoCoverage`. |
 
 ### Test Layers Overview
 

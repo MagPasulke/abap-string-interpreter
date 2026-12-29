@@ -21,13 +21,48 @@ The CI workflow intentionally does not connect to a SAP system. Off-stack testin
 
 ---
 
-## Mutation Testing Workflow (`mutation.yml`)
+## Pull request mutation check
 
-**Trigger:** Weekly (Monday morning, UTC), or manually via `workflow_dispatch`.
+**New surviving ABAP mutants** is an optional PR check. A failure shows up in red for reviewers. This check does not prevent merging, and no branch protection changes are needed.
 
-**What it does:** Runs `npm run mutation` on `main` (or on the branch selected for a manual run), writes the score per file to the job summary and uploads the full report as the artifact `mutation-report`.
+`mutation-pr.yml` runs on every `pull_request`, including changes confined to tests. It replaces the scheduled Unit report. **New surviving ABAP mutants** compares the event's base SHA with GitHub's proposed merge commit. Two separate runners each execute `npm run mutation:icf -- --full`. Both use Node 26.14.0, `npm ci` with the base lockfile, the base Stryker configuration, open-abap commits and combined runner. Only `src/` and `__test/` vary. Toolchain changes take effect on the next base. For the installation PR only, bases without the comparator use the proposed comparator, tests and baseline-exporting runner. The jobs use read-only contents access, no persisted checkout credentials and no secrets.
 
-**Purpose:** A report to find weak ABAP Unit tests. Surviving mutants do not fail the run, and no pull request waits for it. See [Testing](testing.md#mutation-testing) for how to read the report.
+Open **Actions → mutation-pr → the run → Summary**. The comparison links both artifacts and shows base, PR and delta for ABAP Unit, ICF and the combined result. Scores divide kills by compilable mutants, including uncovered code. The summary lists up to 20 findings per category. The comparison step log lists every finding.
+
+The final job reads the `mutation-base` and `mutation-pr` artifacts on a fresh runner. For the interactive report, download either artifact from a trusted run, extract it and open **`mutation.html`**. The ABAP source view, mutator overview and filters use the combined outcomes. The Tests tab links Unit kills and the specific failing ICF scenarios. The artifact also contains the original Unit JSON, combined JSON, ICF baseline, mapping and preparation manifest.
+
+A failed measurement, preparation warning, invalid baseline, missing mapping, incomplete suite or inconsistent result fails the check. The checker enumerates mutation candidates from each revision's ABAP using the pinned engine before checking the mapping, including compile errors. This catches omitted classes without fixing a minimum mutant count. Removing redundant code can legitimately reduce the total.
+
+ICF runs every mutant its baseline reaches, even when Unit has already killed it. Only compile errors have `NotRun` in the ICF column. A kill by either or both suites counts once. The engine identifies a mutation by object, code unit, operator, statement, original text, replacement and occurrence index. Inserting lines above a method preserves IDs. Editing the statement can create a new ID; inserting identical statements can change their occurrence order.
+
+- **New survivors:** Each new combined `Survived` ID fails the check, including `Killed → Survived` and `NoCoverage → Survived`. Other kills cannot offset it. Existing survivors can stay.
+- **Lost detections:** `Killed → NoCoverage` also fails the check. Both suites now miss a previously detected mutation. The summary lists these cases separately. Removing a mutation does not trigger a failure.
+
+Each finding lists the PR file and line, ID, operator, replacement (`""` means deletion), previous status and suite outcomes. Add a meaningful assertion or simplify the code. For an unavoidable equivalent mutation, document **each ID** in the PR with its original and replacement, why no observable behavior changes, and evidence. Distinguish runtime limitations from equivalence. Review each case explicitly with a maintainer. The check stays red; there is no PR allowlist, inline Stryker suppression or automatic waiver.
+
+### Reproduce locally
+
+Use Node 26.14.0 and trusted revisions only. From a checkout containing the checker, set `base` to the base SHA and `pr` to the proposed merge SHA (or use `HEAD` for a branch current with its base). The example uses the base toolchain for both runs, with the same installation fallback as CI. It requires Git, Bash and network access to the pinned dependencies.
+
+```bash
+set -euo pipefail
+base=origin/main
+pr=HEAD
+work=$(mktemp -d)
+for side in base pr; do
+  mkdir "$work/$side"
+  git archive "$base" | tar -x -C "$work/$side"
+  if [[ ! -f "$work/$side/scripts/mutation-check.mjs" ]]; then
+    git archive "$pr" scripts/{mutation-icf,mutation-html,mutation-check}.mjs | tar -x -C "$work/$side"
+  fi
+  if [[ $side == pr ]]; then
+    rm -rf "$work/pr/src" "$work/pr/__test"
+    git archive "$pr" src __test | tar -x -C "$work/pr"
+  fi
+  (cd "$work/$side" && npm ci && npm run mutation:icf -- --full)
+done
+node "$work/base/scripts/mutation-check.mjs" "$work/base" "$work/pr"
+```
 
 ---
 

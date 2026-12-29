@@ -1,0 +1,109 @@
+name: mutation-pr
+
+on: pull_request
+
+permissions:
+  contents: read
+
+env:
+  BASE: ${{ github.event.pull_request.base.sha }}
+  NODE_VERSION: '26.14.0'
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      base: ${{ matrix.revision == 'base' && steps.upload.outputs.artifact-id || '' }}
+      pr: ${{ matrix.revision == 'pr' && steps.upload.outputs.artifact-id || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: [base, pr]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Use the base toolchain on both runners
+        env:
+          REVISION: ${{ matrix.revision }}
+        run: |
+          git switch --detach "$BASE"
+          # Bootstrap this workflow on bases predating the ICF baseline export.
+          if [[ ! -f scripts/mutation-check.mjs ]]; then
+            git restore --source="$GITHUB_SHA" scripts/{mutation-icf,mutation-html,mutation-check,mutation-check.test}.mjs
+          fi
+          if [[ $REVISION == pr ]]; then
+            git restore --source="$GITHUB_SHA" --staged --worktree -- src __test
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - run: npm ci
+      - name: Measure ABAP Unit and all ICF-covered mutants independently
+        run: npm run mutation:icf -- --full
+      - run: node --test scripts/mutation-results.test.mjs scripts/mutation-check.test.mjs
+      - name: Collect mapping and preparation warnings
+        if: ${{ !cancelled() }}
+        run: cp .stryker-abap/{mapping,prepare-cache}.json reports/mutation/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        if: ${{ !cancelled() }}
+        with:
+          name: mutation-${{ matrix.revision }}
+          path: reports/mutation/
+          if-no-files-found: error
+
+  compare:
+    name: New surviving ABAP mutants
+    needs: measure
+    # Show a failed comparison when either measurement fails instead of skipping it.
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require both measurements
+        env:
+          RESULT: ${{ needs.measure.result }}
+        run: test "$RESULT" = success
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Use the base comparator once installed
+        run: |
+          git switch --detach "$BASE"
+          if [[ ! -f scripts/mutation-check.mjs ]]; then
+            git restore --source="$GITHUB_SHA" scripts/mutation-check.mjs
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mutation-base
+          path: ${{ runner.temp }}/base/reports/mutation
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mutation-pr
+          path: ${{ runner.temp }}/pr/reports/mutation
+      - name: Validate both reports against the original sources and compare IDs
+        shell: bash
+        env:
+          BASE_ID: ${{ needs.measure.outputs.base }}
+          PR_ID: ${{ needs.measure.outputs.pr }}
+        run: |
+          git archive "$BASE" src | tar -x -C "$RUNNER_TEMP/base"
+          git archive "$GITHUB_SHA" src | tar -x -C "$RUNNER_TEMP/pr"
+          for dir in "$RUNNER_TEMP/base" "$RUNNER_TEMP/pr"; do
+            mkdir "$dir/.stryker-abap"
+            mv "$dir"/reports/mutation/{mapping,prepare-cache}.json "$dir/.stryker-abap/"
+          done
+          [[ $BASE_ID =~ ^[0-9]+$ && $PR_ID =~ ^[0-9]+$ ]]
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts"
+          echo "Interactive reports: [Base ${BASE:0:7}]($url/$BASE_ID) · [PR merge ${GITHUB_SHA:0:7}]($url/$PR_ID) — extract and open **mutation.html**." >> "$GITHUB_STEP_SUMMARY"
+          node scripts/mutation-check.mjs "$RUNNER_TEMP/base" "$RUNNER_TEMP/pr"

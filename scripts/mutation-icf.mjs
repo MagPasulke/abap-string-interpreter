@@ -1,8 +1,13 @@
 import { execFile } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { combined, validateRun, validateUnit } from './mutation-results.mjs';
+import { loadReport } from './mutation-check.mjs';
+import { combinedHtml } from './mutation-html.mjs';
 
+// Stryker just wrote a Unit-only page. Never publish that as a combined result.
+const html = 'reports/mutation/mutation.html';
+rmSync(html, { force: true });
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
 const mapping = read('.stryker-abap/mapping.json');
 const unit = read('reports/mutation/mutation.json');
@@ -17,11 +22,14 @@ async function run(id) {
 
 const baseline = await run();
 validateRun(baseline, validIds);
+writeFileSync('reports/mutation/icf-baseline.json', JSON.stringify(baseline, null, 2));
 const covered = new Set(baseline.hits);
 for (const name of ['ZASIS_CL_HTTP_HANDLER', 'ZASIS_CL_HTTP_HANDLER_CORE', 'ZASIS_CL_HTTP_ERROR_RESPONSE']) {
   if (!mapping.mutants.some(m => m.objectName === name && covered.has(m.id))) throw Error(`ICF missed ${name}`);
 }
-const pending = mutants.filter(m => covered.has(m.id) && m.unit !== 'Killed');
+// The PR report needs independent suite outcomes even where both suites kill.
+const full = process.argv.includes('--full');
+const pending = mutants.filter(m => covered.has(m.id) && (full || m.unit !== 'Killed'));
 console.log(`ICF: ${baseline.tests.length} tests, ${covered.size} mutants reached, ${pending.length} to run`);
 const queue = pending.values();
 async function worker() {
@@ -50,3 +58,4 @@ const complete = !summary.combined.InfrastructureError && !summary.icf.Timeout &
 writeFileSync('reports/mutation/combined.json', JSON.stringify({ complete, summary, icfTests: baseline.tests, mutants }, null, 2));
 console.log(summary);
 if (!complete) process.exitCode = 1;
+else writeFileSync(html, await combinedHtml(await loadReport('.', full)));

@@ -221,7 +221,7 @@ npm run mutation -- --since main    # only methods changed since main, and objec
 npx stryker-abap survivors          # undetected mutants of the last run, with the tests that cover them
 ```
 
-**It is a report, not a gate:** there is no threshold, it is not part of `npm test`, and no pull request check runs it. A GitHub Actions workflow runs it weekly, see [CI/CD](cicd.md#mutation-testing-workflow-mutationyml).
+The [pull request check](cicd.md#pull-request-mutation-check) compares individual survivors. The workflow summary shows ABAP Unit, ICF and combined deltas and links both interactive reports. Mutation testing runs separately from `npm test`.
 
 **Reading the result:**
 
@@ -233,21 +233,24 @@ npx stryker-abap survivors          # undetected mutants of the last run, with t
 
 ### Local combined Unit and ICF report
 
+With `--full`, ICF also tests every reachable mutant killed by Unit. Only compile errors have `NotRun` in this mode. The faster default `npm run mutation:icf` uses the shortcut described below and suffices for local combined totals. The PR checker requires full results.
+
 ```bash
 npm ci
-npm run mutation:icf
+npm run mutation:icf -- --full                # PR mode: run every ICF-covered mutant independently
 node --test scripts/mutation-results.test.mjs  # aggregation and failure checks
 node --test scripts/mutation-report.test.mjs   # verify generated reports and an ICF-only kill
+node --test scripts/mutation-check.test.mjs    # verify identity, transitions and report integrity
 ```
 
-Use Node.js 26. Run one mutation command at a time per checkout: the commands share `.stryker-abap/` and `reports/mutation/`. The combined command first regenerates the full Unit report. It leaves `mutation.html` and `mutation.json` as Unit-only results and writes `reports/mutation/combined.json` locally. No SAP connection or separate `npm run unit` build is needed.
+Use Node.js 26. Run one mutation command at a time per checkout: the commands share `.stryker-abap/` and `reports/mutation/`. Both combined modes run Unit first. Open `reports/mutation/mutation.html` for the interactive combined result. `mutation.json` remains the original Unit report and `combined.json` supplies the final statuses. ICF links in the Tests tab identify scenarios that failed with the mutant active. Per-test coverage and timings come from Unit only. `npm run mutation` alone still produces a Unit-only page. No SAP connection or separate `npm run unit` build is needed.
 
 Test inventories follow the checkout automatically. Adding, renaming or removing tests requires no count updates.
 
 - **ABAP Unit:** The runner uses `@abaplint/core` to parse `*.clas.testclasses.abap` in the input folders selected by `abap_transpile.json`, respecting its include and exclude filters. It compares the global class, local test class and `FOR TESTING` method names with the Unit report, including methods inherited within the same test include. A missing or unexpected name is reported even if the total count stays the same.
 - **ICF:** The baseline runs the shim scenarios with every original ABAP branch enabled. Each registered test and suite must finish. Every mutant run must match the baseline's ordered suite names and suite-qualified test names. Empty runs and skipped, cancelled or pending tests are rejected. A scenario absent from registration in the baseline and all reruns cannot be detected by this comparison.
 
-The runner also checks ABAP source locations, loaded mutation IDs and HTTP class coverage. It then switches one mapped guard at a time for mutants reached by ICF that Unit did not kill. Up to four fresh Node processes run concurrently, each with its own runtime, in-memory database and OS-assigned port.
+The runner also checks ABAP source locations, loaded mutation IDs and HTTP class coverage. It switches one mapped guard at a time for mutants reached by ICF. The default mode skips Unit kills. Up to four fresh Node processes run concurrently, each with its own runtime, in-memory database and OS-assigned port.
 
 `summary` counts outcomes by suite and overall. Each `mutants` entry has the original ABAP `file` and `location`, a shared `id`, `unit` and `icf` outcomes, and one combined `status`. `NotRun` means Unit already killed a covered mutant or compilation failed. ICF kills include failing test names. A kill by either suite wins; otherwise a reached mutant survives and an unreached one has `NoCoverage`. Count `CompileError` separately.
 
