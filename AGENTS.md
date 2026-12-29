@@ -51,7 +51,7 @@ Only enter this workflow when the user signals intent to **implement something**
    - If pass → commit & push
    - If fail → attempt one fix cycle; if still failing, report errors to user and wait for guidance
 8. **Repeat steps 5–7** for each logical unit of work (multiple commits are encouraged for traceability)
-9. **Sync to SAP and run ABAP Unit tests in the SAP slot** — reserve it first (see [SAP Slot](#sap-slot)), then `adt_gitpull` (optionally with `checkErrors=true`) + `adt_rununit`, then restore `main` and release.
+9. **Sync to SAP and run ABAP Unit tests in the SAP slot** — reserve it first (see [SAP Slot](#sap-slot)), then follow [Syncing to SAP](docs/agents/sap-sync.md) with the `sap-trial` MCP server, then restore `main` and release.
 10. **Mark PR ready for review**
     - PR description includes: "⚠️ Please sync to SAP system via abapGit and run ABAP Unit tests before merging."
 
@@ -140,7 +140,7 @@ Two MCP servers assist development.
    - `sap_get_object_details` — Release state of a single SAP object; pass `target_clean_core_level` for a **Clean Core compliance verdict** and see `successor` for replacements of deprecated objects
    - `sap_search_objects` — Search released SAP objects by name, topic, application component, or Clean Core level
 
-2. **`sap-trial`** (local, ARC-1) — Connection to the local ABAP development system (Docker container `a4h`). Tools: `SAPSearch`, `SAPRead`, `SAPContext`, `SAPNavigate`, `SAPQuery`, `SAPLint`, `SAPDiagnose`, `SAPWrite`, `SAPActivate`, `SAPManage`, `SAPTransport`, `SAPGit`. Branch switch, pull, activation and tests need the [SAP slot](#sap-slot). Never write objects or table content directly without explicit user confirmation.
+2. **`sap-trial`** (local, ARC-1) — Connection to the local ABAP development system (Docker container `a4h`). Tools: `SAPSearch`, `SAPRead`, `SAPContext`, `SAPNavigate`, `SAPQuery`, `SAPLint`, `SAPDiagnose`, `SAPWrite`, `SAPActivate`, `SAPManage`, `SAPTransport`, `SAPGit`. It is the only path to sync and test on SAP, see [Syncing to SAP](docs/agents/sap-sync.md); configure it in your agent's user-level configuration. Branch switch, pull, activation and tests need the [SAP slot](#sap-slot). Never write objects or table content directly without explicit user confirmation.
 
 **Use `sap-docs-abap` → `abap_feature_matrix`** when writing new ABAP code to verify syntax/feature availability on the target platform version.
 **Use `sap-docs-abap` → `sap_get_object_details`** (with `target_clean_core_level`) when referencing SAP standard objects to ensure Clean Core compliance.
@@ -159,8 +159,7 @@ The project has three test layers, each covering different concerns. For a full 
 | Script | Command | Description |
 |--------|---------|-------------|
 | `npm run lint` | `abaplint` | Static analysis using abaplint (rules in `abaplint.jsonc`) |
-| `npm run typecheck` | `tsc --noEmit` | TypeScript type-checking for scripts/*.ts and .opencode/plugins/adt/*.ts |
-| `npm run typecheck:ci` | `tsc --noEmit` | TypeScript type-checking for scripts/*.ts only (used in CI, no OpenCode plugin dependency) |
+| `npm run typecheck:ci` | `tsc --noEmit` | TypeScript type-checking for scripts/*.ts |
 | `npm run unit` | Transpile + run in Node.js | Transpiles ABAP to JS via `abap_transpile.json` and runs unit tests |
 | `npm test` | `lint` + `typecheck:ci` + `unit` | Runs all three checks |
 | `npm run icf-test` | `node --test` | ICF shim integration tests — full HTTP handler stack without SAP |
@@ -184,8 +183,8 @@ The project has three test layers, each covering different concerns. For a full 
 ### Important Testing Notes
 
 - **Local validation before commit**: Always run `npm test` (step 7 in workflow). Also run `npm run icf-test` when HTTP handler or factory logic is modified.
-- **ABAP Unit Tests**: The authoritative test suite runs on the SAP system itself. **After local `npm test` passes, changes are committed and pushed, reserve the [SAP slot](#sap-slot), sync the branch and run ABAP Unit tests (step 9 in workflow, via `adt_gitpull` + `adt_rununit`).**
-- **Syntax Check**: Use `adt_checkerrors` (or `adt_gitpull` with `checkErrors=true`) to run ATC variant `SYNTAX_CHECK` on the SAP system. Detects compilation errors that abaplint cannot catch (unknown types, missing methods, BDEF issues). Findings use priority P1/P2/P3 — not error/warning/info.
+- **ABAP Unit Tests**: The authoritative test suite runs on the SAP system itself. **After local `npm test` passes, changes are committed and pushed, reserve the [SAP slot](#sap-slot), sync the branch and run ABAP Unit tests (step 9 in workflow) as described in [Syncing to SAP](docs/agents/sap-sync.md).**
+- **Syntax Check**: After the pull, check for inactive objects and run `SAPDiagnose` (`syntax`, `atc`) on the SAP system. Detects compilation errors that abaplint cannot catch (unknown types, missing methods, BDEF issues).
 - **When to write which tests**: Use the **`create-tests`** skill for detailed guidance on where to add/adapt tests for different kinds of changes.
 
 ---

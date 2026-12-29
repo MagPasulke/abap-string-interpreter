@@ -111,12 +111,12 @@ Both handlers share identical business logic via `ZASIS_CL_HTTP_HANDLER_CORE`.
 
 ---
 
-## Optional: Developer tooling via ADT
+## Optional: Agent access through ARC-1
 
-The ADT scripts (`adt_gitpull`, `adt_checkerrors`, `adt_rununit`) connect to the SAP system via the ADT REST API. Additional requirements:
+Agents sync branches and run checks through the `sap-trial` MCP server (ARC-1),
+as described in [Syncing to SAP](../agents/sap-sync.md). The SAP system needs:
 
-- **abapGit ADT backend** – `adt_gitpull` calls `/sap/bc/adt/abapgit/repos`. The abapGit standalone report (`ZABAPGIT_STANDALONE`) alone does not provide this endpoint; on-premise systems need the abapGit developer version plus the [ADT backend](https://github.com/abapGit/ADT_Backend).
-- **Package** – `SAP_ROOT_PACKAGE` in `.env` must match the package the repository is linked to, e.g. the local package `$ZASIS`.
-- **TLS certificate** – the host in `SAP_ADT_URL` must match the system's certificate. If the certificate is signed by a CA that Node.js does not trust (the ABAP Cloud Developer Trial uses `SAP Global Root CA`, host `A4H.wdf.sap.corp`), set `SAP_ADT_CA_FILE` to a PEM file of that CA. Do not disable certificate checks.
+- **abapGit ADT backend:** the server controls abapGit through the ADT REST API. The abapGit standalone report (`ZABAPGIT_STANDALONE`) alone does not provide this endpoint; on-premise systems need the abapGit developer version plus the [ADT backend](https://github.com/abapGit/ADT_Backend).
+- **Linked repository:** this repository must be linked to a package in abapGit, e.g. the local package `$ZASIS`.
 
-See `.env.example` for all variables.
+The connection data belongs in the configuration of the MCP server, not in this repository.

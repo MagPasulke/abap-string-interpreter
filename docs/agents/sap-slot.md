@@ -4,7 +4,8 @@ Several agent sessions work in parallel, but there is one SAP system (`a4h`) wit
 one ZASIS installation: one package, one abapGit repository, one tracked branch.
 Whoever switches the branch, pulls, activates or tests there needs the **SAP
 slot**. [`scripts/sap-slot.ts`](../../scripts/sap-slot.ts) hands it to one session
-at a time. It works from any shell and never contacts SAP itself.
+at a time. It works from any shell and never contacts SAP itself. How to sync and
+test while you hold the slot: [Syncing to SAP](sap-sync.md).
 
 ## What needs the slot
 
@@ -32,14 +33,13 @@ explicit OK each time.
    npm run -s sap-slot -- request --ref "#189" --purpose "pull, ABAP Unit, ATC" --wait
    ```
 3. **Check the system.** abapGit must be on `refs/heads/main`. If the output warns
-   about the base state, look at what the last holder left before you start.
+   about the base state, look at what the last holder left before you start. Then
+   [sync and test](sap-sync.md).
 4. **Renew before every step on SAP.** Continue only on exit code 0.
    ```bash
    npm run -s sap-slot -- renew
    ```
-5. **Clean up.** Remove your own test data, switch back to `refs/heads/main`, pull
-   and verify. List the objects that exist only on your branch and remain in the
-   system. Delete nothing that your session did not create.
+5. **Clean up:** [restore the base state](sap-sync.md#restore-the-base-state).
 6. **Release**, also after a failure:
    ```bash
    npm run -s sap-slot -- release --base-state base
@@ -124,9 +124,3 @@ The state is the SQLite database `~/.local/state/zasis-sap-slot/slot.db`.
   resume in new processes, and some products run all sessions in one process.
 
 `npm run sap-slot-test` tests the logic without SAP.
-
-## Notes on `a4h`
-
-- `/sap/public/ping` returns 403 on this system. It is not a health check.
-- If SAP was started after the MCP server, `SAPGit` reports abapGit as unavailable
-  until `SAPManage` with action `probe` has run.
