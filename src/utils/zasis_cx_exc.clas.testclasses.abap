@@ -23,6 +23,10 @@ CLASS ltcl_message_consistency DEFINITION FOR TESTING
     METHODS test_bulk_too_many_items FOR TESTING.
     METHODS test_bulk_item_id_missing FOR TESTING.
     METHODS test_bulk_item_id_duplicate FOR TESTING.
+    METHODS test_ruleset_id_too_long FOR TESTING.
+    METHODS test_body_too_large FOR TESTING.
+    METHODS test_string_too_long FOR TESTING.
+    METHODS test_context_too_many_entries FOR TESTING.
     METHODS test_http_status_default FOR TESTING.
     METHODS test_http_status_custom FOR TESTING.
     METHODS test_default_textid FOR TESTING.
@@ -97,6 +101,22 @@ CLASS ltcl_message_consistency IMPLEMENTATION.
 
   METHOD test_bulk_item_id_duplicate.
     assert_message_resolves( textid = zasis_cx_exc=>bulk_item_id_duplicate ).
+  ENDMETHOD.
+
+  METHOD test_ruleset_id_too_long.
+    assert_message_resolves( textid = zasis_cx_exc=>ruleset_id_too_long ).
+  ENDMETHOD.
+
+  METHOD test_body_too_large.
+    assert_message_resolves( textid = zasis_cx_exc=>body_too_large ).
+  ENDMETHOD.
+
+  METHOD test_string_too_long.
+    assert_message_resolves( textid = zasis_cx_exc=>string_too_long ).
+  ENDMETHOD.
+
+  METHOD test_context_too_many_entries.
+    assert_message_resolves( textid = zasis_cx_exc=>context_too_many_entries ).
   ENDMETHOD.
 
   METHOD test_http_status_default.

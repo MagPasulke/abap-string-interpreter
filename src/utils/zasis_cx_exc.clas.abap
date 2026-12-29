@@ -142,6 +142,42 @@ CLASS zasis_cx_exc DEFINITION
                  attr4 TYPE scx_attrname VALUE '',
                END OF bulk_item_id_duplicate.
 
+    CONSTANTS: BEGIN OF ruleset_id_too_long,
+                 msgid TYPE symsgid      VALUE 'ZASIS_MSGS',
+                 msgno TYPE symsgno      VALUE '026',
+                 attr1 TYPE scx_attrname VALUE 'LIMIT',
+                 attr2 TYPE scx_attrname VALUE '',
+                 attr3 TYPE scx_attrname VALUE '',
+                 attr4 TYPE scx_attrname VALUE '',
+               END OF ruleset_id_too_long.
+
+    CONSTANTS: BEGIN OF body_too_large,
+                 msgid TYPE symsgid      VALUE 'ZASIS_MSGS',
+                 msgno TYPE symsgno      VALUE '027',
+                 attr1 TYPE scx_attrname VALUE 'LIMIT',
+                 attr2 TYPE scx_attrname VALUE '',
+                 attr3 TYPE scx_attrname VALUE '',
+                 attr4 TYPE scx_attrname VALUE '',
+               END OF body_too_large.
+
+    CONSTANTS: BEGIN OF string_too_long,
+                 msgid TYPE symsgid      VALUE 'ZASIS_MSGS',
+                 msgno TYPE symsgno      VALUE '028',
+                 attr1 TYPE scx_attrname VALUE 'LIMIT',
+                 attr2 TYPE scx_attrname VALUE '',
+                 attr3 TYPE scx_attrname VALUE '',
+                 attr4 TYPE scx_attrname VALUE '',
+               END OF string_too_long.
+
+    CONSTANTS: BEGIN OF context_too_many_entries,
+                 msgid TYPE symsgid      VALUE 'ZASIS_MSGS',
+                 msgno TYPE symsgno      VALUE '029',
+                 attr1 TYPE scx_attrname VALUE 'LIMIT',
+                 attr2 TYPE scx_attrname VALUE '',
+                 attr3 TYPE scx_attrname VALUE '',
+                 attr4 TYPE scx_attrname VALUE '',
+               END OF context_too_many_entries.
+
     "! Creates a general ZASIS exception with a T100 message and optional message variable attributes.
     "! @parameter textid      | T100 message key identifying the error text; uses the default text if omitted
     "! @parameter previous    | Previous exception that caused this one, for exception chaining
@@ -152,6 +188,7 @@ CLASS zasis_cx_exc DEFINITION
     "! @parameter max_items     | Maximum number of bulk items used as message variable &1 (bulk_too_many_items)
     "! @parameter item_position | 1-based bulk item position used as message variable &1 (bulk_item_id_missing)
     "! @parameter item_id       | Bulk item id used as message variable &1 (bulk_item_id_duplicate)
+    "! @parameter limit         | Exceeded input limit used as message variable &1 (e.g. for string_too_long message)
     "! @parameter http_status | HTTP status code for error responses (default '400')
     METHODS constructor
       IMPORTING textid        LIKE if_t100_message=>t100key OPTIONAL
@@ -163,6 +200,7 @@ CLASS zasis_cx_exc DEFINITION
                 max_items     TYPE i                        OPTIONAL
                 item_position TYPE i                        OPTIONAL
                 item_id       TYPE string                   OPTIONAL
+                limit         TYPE i                        OPTIONAL
                 http_status   TYPE string                   DEFAULT '400'.
 
     DATA route         TYPE string            READ-ONLY.
@@ -172,6 +210,7 @@ CLASS zasis_cx_exc DEFINITION
     DATA max_items     TYPE i                 READ-ONLY.
     DATA item_position TYPE i                 READ-ONLY.
     DATA item_id       TYPE string            READ-ONLY.
+    DATA limit         TYPE i                 READ-ONLY.
     DATA http_status   TYPE string            READ-ONLY.
 
   PROTECTED SECTION.
@@ -201,6 +240,7 @@ CLASS zasis_cx_exc IMPLEMENTATION.
     me->max_items = max_items.
     me->item_position = item_position.
     me->item_id = item_id.
+    me->limit = limit.
     me->http_status = http_status.
 
   ENDMETHOD.
