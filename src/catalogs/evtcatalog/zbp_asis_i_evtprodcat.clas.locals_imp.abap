@@ -65,6 +65,14 @@ CLASS lhc_evtprodcatalog IMPLEMENTATION.
 
     LOOP AT catalogs INTO DATA(catalog).
       IF catalog-ClassName IS INITIAL.
+        " mandatory:create only marks the field on the UI; the value is enforced here
+        APPEND VALUE #( %tky = catalog-%tky ) TO failed-evtprodcatalog.
+
+        APPEND VALUE #( %tky               = catalog-%tky
+                        %element-ClassName = if_abap_behv=>mk-on
+                        %msg               = NEW zasis_cx_ruleset_ui( textid   = zasis_cx_ruleset_ui=>class_name_empty
+                                                                      severity = if_abap_behv_message=>severity-error ) )
+               TO reported-evtprodcatalog.
         CONTINUE.
       ENDIF.
 
