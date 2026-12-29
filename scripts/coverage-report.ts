@@ -23,7 +23,8 @@
 // are listed with 0%, test classes are not counted.
 //
 // It is a report, not a gate: the useful question is which file is low and
-// whether that matters.
+// whether that matters. On pull requests, scripts/coverage-compare.ts compares
+// coverage.json with the one of main and fails if coverage dropped.
 //
 // Run:
 //   npm run unit                                  (builds output/ first)
