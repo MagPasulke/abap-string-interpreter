@@ -8,6 +8,12 @@ on:
 
 permissions: {}
 
+# An older run must not overwrite the comment of a newer one. Runs on main have
+# a group of their own: every commit there is a baseline.
+concurrency:
+  group: coverage-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   coverage:
     runs-on: ubuntu-latest
@@ -27,8 +33,7 @@ jobs:
     - run: npm run unit
     - name: Measure coverage
       run: npm run coverage
-    # a report, not a gate: the useful question is which file is low and
-    # whether that matters, not whether a number cleared a bar
+    # this job only reports; the ratchet job decides whether coverage dropped
     - name: Write job summary
       if: ${{ !cancelled() }}
       run: |
@@ -46,3 +51,98 @@ jobs:
         path: |
           coverage/coverage.md
           coverage/coverage.json
+
+  ratchet:
+    name: Coverage ratchet
+    needs: coverage
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read # baseline artifact of the run on main
+      contents: read
+    timeout-minutes: 5
+    outputs:
+      report: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0 # the merge base with main
+        persist-credentials: false
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: lts/*
+        package-manager-cache: false
+    - run: npm run coverage-test
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: coverage
+        path: ${{ runner.temp }}/pr
+    # The commit of main that the proposed merge contains, also for stacked pull
+    # requests. A newer one would blame this pull request for changes it lacks.
+    - name: Download the baseline from the run on main
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        base=$(git merge-base HEAD^1 origin/main)
+        echo "BASE=$base" >> "$GITHUB_ENV"
+        # right after a merge, the run on main may still be in progress
+        for _ in {1..12}; do
+          run=$(gh run list --workflow coverage.yml --branch main --event push --commit "$base" --limit 1 \
+            --json databaseId,status --jq '.[] | "\(.databaseId) \(.status)"')
+          [[ -z $run || $run == *" completed" ]] && break
+          sleep 10
+        done
+        if [[ -z $run ]] || ! gh run download "${run%% *}" --name coverage --dir "$RUNNER_TEMP/base"; then
+          echo "::warning title=No coverage baseline::No coverage artifact for $base on main; nothing is compared."
+        fi
+    - name: Compare with main
+      run: |
+        git diff --name-status -z --find-renames --diff-filter=R "$BASE" HEAD -- src > "$RUNNER_TEMP/renames"
+        status=0
+        node scripts/coverage-compare.ts "$RUNNER_TEMP/base/coverage.json" "$RUNNER_TEMP/pr/coverage.json" \
+          "$RUNNER_TEMP/renames" > "$RUNNER_TEMP/coverage-comment.md" || status=$?
+        if [[ ! -s "$RUNNER_TEMP/coverage-comment.md" ]]; then
+          rm "$RUNNER_TEMP/coverage-comment.md" # crashed: there is no result to publish
+          exit 1
+        fi
+        echo "Baseline: \`${BASE:0:7}\` on main. Measured: merge commit \`${GITHUB_SHA:0:7}\`." >> "$RUNNER_TEMP/coverage-comment.md"
+        cat "$RUNNER_TEMP/coverage-comment.md" >> "$GITHUB_STEP_SUMMARY"
+        exit "$status"
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      id: upload
+      if: ${{ !cancelled() }}
+      with:
+        name: coverage-comment
+        path: ${{ runner.temp }}/coverage-comment.md
+
+  comment:
+    needs: ratchet
+    # Forks and Dependabot get a read-only token. Their result is in the job summary.
+    if: >-
+      ${{ !cancelled() && needs.ratchet.outputs.report != ''
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    # The only job with write access. It must not check out or run project code.
+    permissions:
+      pull-requests: write
+    timeout-minutes: 2
+    steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: coverage-comment
+    - name: Create or update the comment
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR: ${{ github.event.pull_request.number }}
+      run: |
+        marker='<!-- coverage-ratchet -->'
+        { echo "$marker"; cat coverage-comment.md; } > body.md
+        ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --jq \
+          ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+        id=${ids%%$'\n'*}
+        if [[ -n $id ]]; then
+          gh api --silent --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" --field body=@body.md
+        else
+          gh api --silent --method POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --field body=@body.md
+        fi
