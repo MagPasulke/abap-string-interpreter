@@ -242,11 +242,16 @@ node --test scripts/mutation-report.test.mjs   # verify generated reports and an
 
 Use Node.js 26. Run one mutation command at a time per checkout: the commands share `.stryker-abap/` and `reports/mutation/`. The combined command first regenerates the full Unit report. It leaves `mutation.html` and `mutation.json` as Unit-only results and writes `reports/mutation/combined.json` locally. No SAP connection or separate `npm run unit` build is needed.
 
-The ICF baseline runs the existing shim scenarios with every original ABAP branch enabled. The runner checks the Unit suite, ABAP source locations, loaded mutation IDs and HTTP class coverage. It then switches one mapped guard at a time for mutants reached by ICF that Unit did not kill. Up to four fresh Node processes run concurrently, each with its own runtime, in-memory database and OS-assigned port.
+Test inventories follow the checkout automatically. Adding, renaming or removing tests requires no count updates.
+
+- **ABAP Unit:** The runner uses `@abaplint/core` to parse `*.clas.testclasses.abap` in the input folders selected by `abap_transpile.json`, respecting its include and exclude filters. It compares the global class, local test class and `FOR TESTING` method names with the Unit report, including methods inherited within the same test include. A missing or unexpected name is reported even if the total count stays the same.
+- **ICF:** The baseline runs the shim scenarios with every original ABAP branch enabled. Each registered test and suite must finish. Every mutant run must match the baseline's ordered suite names and suite-qualified test names. Empty runs and skipped, cancelled or pending tests are rejected. A scenario absent from registration in the baseline and all reruns cannot be detected by this comparison.
+
+The runner also checks ABAP source locations, loaded mutation IDs and HTTP class coverage. It then switches one mapped guard at a time for mutants reached by ICF that Unit did not kill. Up to four fresh Node processes run concurrently, each with its own runtime, in-memory database and OS-assigned port.
 
 `summary` counts outcomes by suite and overall. Each `mutants` entry has the original ABAP `file` and `location`, a shared `id`, `unit` and `icf` outcomes, and one combined `status`. `NotRun` means Unit already killed a covered mutant or compilation failed. ICF kills include failing test names. A kill by either suite wins; otherwise a reached mutant survives and an unreached one has `NoCoverage`. Count `CompileError` separately.
 
-An invalid baseline stops the command before writing a combined report. Check `complete` before using results: a timeout (20 seconds per ICF process), incomplete run or unexpected error makes the command exit nonzero. Inspect `error` on affected rows. The runner depends on the pinned stryker-abap guard format. When intentionally changing test inventory, update the expected Unit class counts and ICF test/suite counts in `scripts/mutation-results.mjs` and its tests.
+An invalid baseline stops the command before writing a combined report. Check `complete` before using results: a timeout (20 seconds per ICF process), incomplete run or unexpected error makes the command exit nonzero. Inspect `error` on affected rows. The runner depends on the pinned stryker-abap guard format.
 
 ### Maintenance
 
