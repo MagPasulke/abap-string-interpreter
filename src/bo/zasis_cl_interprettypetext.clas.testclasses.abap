@@ -37,11 +37,12 @@ CLASS ltcl_interprettypetext IMPLEMENTATION.
     DATA(cut) = NEW zasis_cl_interprettypetext( ).
 
     cut->if_sadl_exit_calc_element_read~calculate(
-      EXPORTING it_original_data           = VALUE ty_items( ( interpretationtype = '9' ) )
+      EXPORTING it_original_data           = VALUE ty_items( ( interpretationtype = '1' )
+                                                             ( interpretationtype = '9' ) )
                 it_requested_calc_elements = VALUE #( )
       CHANGING  ct_calculated_data         = calculated ).
 
-    cl_abap_unit_assert=>assert_initial( calculated[ 1 ]-interpretationtypetext ).
+    cl_abap_unit_assert=>assert_initial( calculated[ 2 ]-interpretationtypetext ).
   ENDMETHOD.
 
 ENDCLASS.

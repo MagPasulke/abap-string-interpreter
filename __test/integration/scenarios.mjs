@@ -4,13 +4,25 @@
  * These scenarios run against BOTH the ICF shim (localhost) and real SAP.
  * Authorization tests are NOT here — they live in sap-auth.test.mjs.
  *
- * Each exported function receives:
+ * Both runners call only sharedTests(). Add new scenario groups there, so that they
+ * run in both environments.
+ *
+ * Each function receives:
  *   - describe, it, assert: test framework primitives
- *   - request(method, path, {body?, contentType?}): HTTP helper returning {status, body}
+ *   - request(method, path, {body?, contentType?}): HTTP helper returning {status, body, headers}
  *   - ruleSetId: the RuleSet name to use (seeded in ICF / existing on SAP)
  */
 
-export function postExecutionTests(describe, it, assert, request, ruleSetId) {
+export function sharedTests(...args) {
+  postExecutionTests(...args);
+  getTests(...args);
+  exportTests(...args);
+  methodTests(...args);
+  errorFormatTests(...args);
+  bulkTests(...args);
+}
+
+function postExecutionTests(describe, it, assert, request, ruleSetId) {
   describe('POST /ruleSetExecution', () => {
 
     it(`${ruleSetId} extracts MaterialNo from barcode`, async () => {
@@ -120,7 +132,7 @@ export function postExecutionTests(describe, it, assert, request, ruleSetId) {
   });
 }
 
-export function bulkTests(describe, it, assert, request, ruleSetId) {
+function bulkTests(describe, it, assert, request, ruleSetId) {
   describe('POST /ruleSetExecution/{id}/bulk', () => {
     const pick = (obj, key) => obj[key.toUpperCase()] ?? obj[key.toLowerCase()];
     const resultFor = (output, field) =>
@@ -362,7 +374,7 @@ export function bulkTests(describe, it, assert, request, ruleSetId) {
   });
 }
 
-export function getTests(describe, it, assert, request, ruleSetId) {
+function getTests(describe, it, assert, request, ruleSetId) {
   describe('GET /ruleSet', () => {
 
     it(`${ruleSetId} returns 200 with header and items`, async () => {
@@ -387,7 +399,7 @@ export function getTests(describe, it, assert, request, ruleSetId) {
   });
 }
 
-export function methodTests(describe, it, assert, request, ruleSetId) {
+function methodTests(describe, it, assert, request, ruleSetId) {
   describe('Unsupported methods', () => {
 
     it('PUT returns 405 with structured error', async () => {
@@ -404,7 +416,7 @@ export function methodTests(describe, it, assert, request, ruleSetId) {
   });
 }
 
-export function exportTests(describe, it, assert, request, ruleSetId) {
+function exportTests(describe, it, assert, request, ruleSetId) {
   describe('GET /ruleSetExport', () => {
 
     it(`${ruleSetId} returns 200 with export JSON schema`, async () => {
@@ -473,7 +485,7 @@ function getError(body) {
   };
 }
 
-export function errorFormatTests(describe, it, assert, request, ruleSetId) {
+function errorFormatTests(describe, it, assert, request, ruleSetId) {
   describe('Error response format', () => {
 
     it('Empty string error has code ZASIS_MSGS/015 and descriptive message', async () => {

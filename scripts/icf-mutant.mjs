@@ -22,7 +22,7 @@ registerHooks({
   load(url, context, next) {
     const result = next(url, context);
     if (!url.startsWith(`${output}project/zasis_`) || !url.endsWith('.mjs')) return result;
-    // Only switch the original-branch guards emitted by stryker-abap 0.1.1.
+    // Only switch the original-branch guards emitted by stryker-abap.
     const source = result.source.toString().replace(/true\s*\/\*stryker-abap:([a-f0-9]+)\*\//g, (_, id) => {
       seen.add(id);
       return `globalThis.originalBranch('${id}')`;

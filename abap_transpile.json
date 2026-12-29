@@ -6,10 +6,10 @@
   ],
   "output_folder": "output",
   "libs": [
-    { "url": "https://github.com/open-abap/open-abap-core" },
-    { "url": "https://github.com/open-abap/express-icf-shim" },
-    { "url": "https://github.com/open-abap/open-abap-rap" },
-    { "url": "https://github.com/open-abap/open-abap-sadl"}
+    { "url": "https://github.com/open-abap/open-abap-core", "ref": "84cd297ed4403619e848e9b2552beed47215ae72" },
+    { "url": "https://github.com/open-abap/express-icf-shim", "ref": "974041b5188a98a323c795d98f0d9a2cc9989b17" },
+    { "url": "https://github.com/open-abap/open-abap-rap", "ref": "756508b6c36e03f55aa003778ffc10714b95565d" },
+    { "url": "https://github.com/open-abap/open-abap-sadl", "ref": "8786897b858c082a253d5a1c78e0463c98e8a493" }
   ],
   "write_unit_tests": true,
   "write_source_map": true,

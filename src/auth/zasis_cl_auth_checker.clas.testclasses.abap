@@ -1,0 +1,48 @@
+CLASS ltcl_auth_checker DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+  PRIVATE SECTION.
+    DATA checker TYPE REF TO zasis_if_auth_checker.
+    METHODS setup.
+    METHODS teardown.
+    METHODS create_requires_01_for_id FOR TESTING RAISING zasis_cx_no_auth.
+    METHODS change_requires_02_for_id FOR TESTING RAISING zasis_cx_no_auth.
+ENDCLASS.
+
+CLASS ltcl_auth_checker IMPLEMENTATION.
+  METHOD setup.
+    checker = NEW zasis_cl_auth_checker( ).
+    DATA(role) = VALUE cl_aunit_auth_check_types_def=>role_auth_objects(
+      ( object = 'ZASIS_GRL' authorizations = VALUE #(
+        ( VALUE #( ( fieldname = 'ACTVT' fieldvalues = VALUE #( ( lower_value = '01' ) ) )
+                   ( fieldname = 'ZASIS_RULE' fieldvalues = VALUE #( ( lower_value = 'CREATE_ONLY' ) ) ) ) )
+        ( VALUE #( ( fieldname = 'ACTVT' fieldvalues = VALUE #( ( lower_value = '02' ) ) )
+                   ( fieldname = 'ZASIS_RULE' fieldvalues = VALUE #( ( lower_value = 'CHANGE_ONLY' ) ) ) ) ) ) ) ).
+    cl_aunit_authority_check=>get_controller( )->restrict_authorizations_to(
+      cl_aunit_authority_check=>create_auth_object_set( VALUE #( ( role_authorizations = role ) ) ) ).
+  ENDMETHOD.
+
+  METHOD teardown.
+    cl_aunit_authority_check=>get_controller( )->reset( ).
+  ENDMETHOD.
+
+  METHOD create_requires_01_for_id.
+    checker->check_create( 'CREATE_ONLY' ).
+    TRY.
+        checker->check_create( 'CHANGE_ONLY' ).
+        cl_abap_unit_assert=>fail( msg = 'Change authorization must not grant create' ).
+      CATCH zasis_cx_no_auth.
+        RETURN.
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD change_requires_02_for_id.
+    checker->check_change( 'CHANGE_ONLY' ).
+    TRY.
+        checker->check_change( 'CREATE_ONLY' ).
+        cl_abap_unit_assert=>fail( msg = 'Create authorization must not grant change' ).
+      CATCH zasis_cx_no_auth.
+        RETURN.
+    ENDTRY.
+  ENDMETHOD.
+ENDCLASS.

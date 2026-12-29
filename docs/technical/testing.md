@@ -129,6 +129,8 @@ npm run icf-server
 
 **What runs:** The same shared scenarios from `scenarios.mjs` are executed against a real running SAP system. A separate auth test file covers 401/403 cases that cannot be replicated in the ICF shim.
 
+Both runners call `sharedTests()` from `scenarios.mjs`, so they always cover the same scenarios. There are two exceptions: authorization runs only on SAP, and scenarios that need a system state `sap-test` cannot or must not create (duplicate RuleSet IDs, changing `BULK_MAX` values) run only in the ICF shim.
+
 **Prerequisites:**
 
 - A SAP system with ZASIS installed and the HTTP service or SICF node active (recommended: `/zasis/api`, see [Installation](installation.md))
@@ -223,7 +225,7 @@ npx stryker-abap survivors          # undetected mutants of the last run, with t
 
 **Reading the result:**
 
-- `npm run mutation` runs only ABAP Unit. Code reached only by the ICF shim, e.g. `ZASIS_CL_HTTP_HANDLER_CORE`, is listed as NoCoverage in that report.
+- `npm run mutation` runs only ABAP Unit. Code reached only by the ICF shim is listed as NoCoverage in that report.
 - `ZBP_*` classes are missing, because `abap_transpile.json` excludes them.
 - `AUTHORITY-CHECK` always succeeds in open-abap unless a test restricts the authorizations with `CL_AUNIT_AUTHORITY_CHECK`. Without such a test, mutants in the branch for a denied authorization stay undetected.
 - Some mutants do not change the behavior (equivalent mutants), and no test can kill them. A score of 100 % is not a goal.
@@ -248,7 +250,7 @@ An invalid baseline stops the command before writing a combined report. Check `c
 
 ### Maintenance
 
-- `stryker.config.mjs` has the configuration, `scripts/mutation-libs.ts` the pinned commits of the open-abap libraries. A library added to `abap_transpile.json` needs a commit there, otherwise the run stops with an error.
+- `stryker.config.mjs` has the configuration. `scripts/mutation-libs.ts` fetches the open-abap libraries listed in `abap_transpile.json`, at the commits given there. A library without a commit stops the run with an error.
 - The `@abap/stryker-*` versions are pinned exactly in `package.json`. They in turn need exact versions of `@abaplint/cli`, `@abaplint/runtime` and `@abaplint/transpiler-cli`. Update these packages together and check with `npm ls @abaplint/runtime @abaplint/transpiler-cli` that each is installed only once. Otherwise mutation testing uses a different transpiler than `npm run unit`.
 
 ---
@@ -259,9 +261,9 @@ An invalid baseline stops the command before writing a combined report. Check `c
 |---|---|
 | New or modified interpreter logic | ABAP Unit tests |
 | New event producer or custom logic behaviour | ABAP Unit tests (via mocks) |
-| New HTTP route or method | ICF shim tests |
-| Changed request or response JSON structure | ICF shim tests + HTTP/SAP tests |
-| Changed validation logic | ICF shim tests |
+| New HTTP route or method | Shared integration scenarios (ICF shim + HTTP/SAP) |
+| Changed request or response JSON structure | Shared integration scenarios (ICF shim + HTTP/SAP) |
+| Changed validation logic | Shared integration scenarios (ICF shim + HTTP/SAP) |
 | New authorization rule | HTTP/SAP auth tests |
 | Pre-merge confidence check (no SAP) | `npm test` + `npm run icf-test` |
 | Final validation before release | HTTP/SAP tests + ABAP Unit on SAP via ADT |

@@ -14,7 +14,10 @@ For a full comparison of all layers, see [`docs/test-layer-comparison.md`](../..
 
 ## Core Principle: ICF Shim and HTTP Tests Must Have Equal Coverage
 
-**ICF shim tests and HTTP tests always cover the same scenarios.** The only exception is authorization (401/403), which can only be tested against real SAP.
+**ICF shim tests and HTTP tests always cover the same scenarios.** There are only two exceptions:
+
+- **Authorization (401/403)** can only be tested against real SAP (`sap-auth.test.mjs`).
+- **System state that `sap-test` cannot or must not create**, such as duplicate RuleSet IDs or changing `BULK_MAX` values, is tested only in `icf.test.mjs`. State the reason in a comment.
 
 To enforce this, the integration tests use a **shared test scenario file** that runs against both targets:
 
@@ -29,7 +32,7 @@ __test/integration/
     └── sap-client.mjs     ← SAP connection config loader
 ```
 
-When adding a new integration test scenario, **always add it to the shared file**. It automatically runs in both environments. Only add to `sap-auth.test.mjs` if it tests authorization behavior.
+When adding a new integration test scenario, **always add it to the shared file**. It automatically runs in both environments. New scenario groups must be called from `sharedTests()`, the only function both runners use. Only add to `sap-auth.test.mjs` if it tests authorization behavior.
 
 ---
 
@@ -150,7 +153,14 @@ This guarantees both environments run identical assertions.
  * and uses the test framework's assertion API.
  */
 
-export function postExecutionTests(describe, it, assert, request, ruleSetId) {
+export function sharedTests(...args) {
+  postExecutionTests(...args);
+  getTests(...args);
+  methodTests(...args);
+  // ... all scenario groups
+}
+
+function postExecutionTests(describe, it, assert, request, ruleSetId) {
   describe('POST /ruleSetExecution', () => {
     it(`${ruleSetId} extracts MaterialNo from barcode`, async () => {
       const { status, body } = await request('POST', `/ruleSetExecution/${ruleSetId}`, {
@@ -171,14 +181,14 @@ export function postExecutionTests(describe, it, assert, request, ruleSetId) {
   });
 }
 
-export function getTests(describe, it, assert, request, ruleSetId) {
+function getTests(describe, it, assert, request, ruleSetId) {
   describe('GET /ruleSet', () => {
     it(`${ruleSetId} returns 200 with header and items`, async () => { /* ... */ });
     it('Unknown RuleSet returns 400', async () => { /* ... */ });
   });
 }
 
-export function methodTests(describe, it, assert, request, ruleSetId) {
+function methodTests(describe, it, assert, request, ruleSetId) {
   describe('Unsupported methods', () => {
     it('PUT returns 405', async () => { /* ... */ });
   });
@@ -191,7 +201,7 @@ export function methodTests(describe, it, assert, request, ruleSetId) {
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from './helpers/icf-server.mjs';
-import { postExecutionTests, getTests, methodTests } from './scenarios.mjs';
+import { sharedTests } from './scenarios.mjs';
 
 let server;
 before(async () => { server = await startServer(true); });
@@ -203,9 +213,7 @@ async function request(method, path, opts) {
 
 const RULESET = 'TestRS';  // seeded in ICF shim DB
 
-postExecutionTests(describe, it, assert, request, RULESET);
-getTests(describe, it, assert, request, RULESET);
-methodTests(describe, it, assert, request, RULESET);
+sharedTests(describe, it, assert, request, RULESET);
 ```
 
 ### SAP Test Runner (`sap.test.mjs`)
@@ -213,7 +221,7 @@ methodTests(describe, it, assert, request, RULESET);
 ```javascript
 import { describe, it } from 'node:test';  // or Jest — adapt as needed
 import assert from 'node:assert/strict';
-import { postExecutionTests, getTests, methodTests } from './scenarios.mjs';
+import { sharedTests } from './scenarios.mjs';
 
 const env = loadSapEnv();  // reads http-client.env.json
 
@@ -223,9 +231,7 @@ async function request(method, path, opts) {
 
 const RULESET = 'MySample';  // must exist on SAP system
 
-postExecutionTests(describe, it, assert, request, RULESET);
-getTests(describe, it, assert, request, RULESET);
-methodTests(describe, it, assert, request, RULESET);
+sharedTests(describe, it, assert, request, RULESET);
 ```
 
 ### SAP-Only Auth Tests (`sap-auth.test.mjs`)
@@ -249,7 +255,7 @@ describe('Authorization', () => {
 
 ### Key Rule
 
-> **Never add an integration test to only one runner.** If a scenario is added to `icf.test.mjs` but not to `sap.test.mjs` (or vice versa), the parity invariant is violated. The shared `scenarios.mjs` file prevents this by design.
+> **Never add an integration test to only one runner**, apart from the two exceptions above. If a scenario is added to `icf.test.mjs` but not to `sap.test.mjs` (or vice versa), the parity invariant is violated. The shared `scenarios.mjs` file prevents this by design.
 
 ---
 

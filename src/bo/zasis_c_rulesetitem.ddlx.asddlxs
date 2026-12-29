@@ -49,5 +49,8 @@ annotate entity ZASIS_C_RULESETITEM with
   @UI.lineItem: [{ position: 80 }]
   @UI.identification: [{ position: 80 }]
   CustomLogic;
+  @UI.lineItem: [{ position: 90 }]
+  @UI.identification: [{ position: 90 }]
+  EventProducer;
 
 }

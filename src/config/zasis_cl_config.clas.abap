@@ -55,7 +55,7 @@ CLASS zasis_cl_config IMPLEMENTATION.
     DATA(condensed) = condense( value ).
     " max. 9 digits always fits into type i, no overflow possible
     IF NOT matches( val  = condensed
-                    pcre = `^\d{1,9}$` ).
+                    pcre = `\d{1,9}` ).
       RETURN.
     ENDIF.
 
