@@ -175,6 +175,8 @@ CLASS lhc_ZASIS_I_RULESET DEFINITION INHERITING FROM cl_abap_behavior_handler.
       IMPORTING keys FOR ACTION ruleset~testRuleSet.
     METHODS copyRuleSet FOR MODIFY
       IMPORTING keys FOR ACTION ruleset~copyRuleSet ##CALLED.
+    METHODS addToTransport FOR MODIFY
+      IMPORTING keys FOR ACTION ruleset~addToTransport ##CALLED.
 
 ENDCLASS.
 
@@ -428,6 +430,49 @@ CLASS lhc_ZASIS_I_RULESET IMPLEMENTATION.
     " Forward any failures
     INSERT LINES OF failed_create-ruleset INTO TABLE failed-ruleset.
     INSERT LINES OF reported_create-ruleset INTO TABLE reported-ruleset.
+
+  ENDMETHOD.
+
+  METHOD addToTransport.
+
+    DATA(transport) = CAST zasis_if_ruleset_transport( NEW zasis_cl_ruleset_transport( ) ).
+
+    LOOP AT keys INTO DATA(key_row).
+
+      " A transport request exports the active database entries, never the draft
+      IF key_row-%is_draft = if_abap_behv=>mk-on.
+        APPEND VALUE #( %tky                   = key_row-%tky
+                        %action-addToTransport = if_abap_behv=>mk-on ) TO failed-ruleset.
+        APPEND VALUE #( %tky = key_row-%tky
+                        %msg = NEW zasis_cx_ruleset_ui( textid   = zasis_cx_ruleset_ui=>ruleset_not_saved
+                                                        severity = if_abap_behv_message=>severity-error ) )
+               TO reported-ruleset.
+        CONTINUE.
+      ENDIF.
+
+      DATA(messages) = transport->add_to_request( ruleset_uuid      = key_row-RuleSetUUID
+                                                  transport_request = key_row-%param-transport_request ).
+
+      IF line_exists( messages[ type = 'E' ] ).
+        APPEND VALUE #( %tky                   = key_row-%tky
+                        %action-addToTransport = if_abap_behv=>mk-on ) TO failed-ruleset.
+      ENDIF.
+
+      " Reported without %tky, like in testRuleSet, so that Fiori elements shows them in a dialog
+      LOOP AT messages INTO DATA(message).
+        APPEND VALUE #( %msg = new_message( id       = message-id
+                                            number   = message-number
+                                            severity = COND #( WHEN message-type = 'E'
+                                                               THEN if_abap_behv_message=>severity-error
+                                                               ELSE if_abap_behv_message=>severity-success )
+                                            v1       = message-message_v1
+                                            v2       = message-message_v2
+                                            v3       = message-message_v3
+                                            v4       = message-message_v4 ) )
+               TO reported-ruleset.
+      ENDLOOP.
+
+    ENDLOOP.
 
   ENDMETHOD.
 

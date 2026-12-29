@@ -10,6 +10,7 @@ define behavior for ZASIS_C_RULESET alias RuleSet
 
   use action testRuleSet;
   use action copyRuleSet;
+  use action addToTransport;
 
   use action Edit;
   use action Activate;
