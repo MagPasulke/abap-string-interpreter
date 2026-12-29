@@ -7,13 +7,12 @@ import assert from 'node:assert/strict';
 import { startServer, setConfig, deleteConfig } from './helpers/icf-server.mjs';
 import { sharedTests } from './scenarios.mjs';
 
-const BASE_URL = 'http://localhost:3040/zasis';
 const RULESET = 'TestRS';
 
 let server;
 
 before(async () => {
-  server = await startServer(true);
+  server = await startServer(true, 0);
 });
 
 after(async () => {
@@ -21,7 +20,7 @@ after(async () => {
 });
 
 async function request(method, path, { body, contentType = 'application/json' } = {}) {
-  const url = `${BASE_URL}${path}`;
+  const url = `http://localhost:${server.address().port}/zasis${path}`;
   const headers = { 'Content-Type': contentType };
   const options = { method, headers };
   if (body !== undefined) {
@@ -63,6 +62,7 @@ describe('POST /ruleSetExecution/{id}/bulk with configured BULK_MAX', () => {
   const items = (n) => Array.from({ length: n }, (_, i) => ({ id: `id-${i + 1}`, string_to_be_interpreted: '<Start><A7X>MatA<End>' }));
   const getError = (body) => {
     const envelope = body.ERROR || body.error;
+    assert.ok(envelope, 'Expected error envelope');
     return { code: envelope.CODE || envelope.code, message: envelope.MESSAGE || envelope.message };
   };
 

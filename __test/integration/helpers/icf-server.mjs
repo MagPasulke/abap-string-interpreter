@@ -126,8 +126,7 @@ export async function deleteConfig(key) {
   await abap.statements.deleteDatabase("zasis_config", {values: configRow(key, "")});
 }
 
-export async function startServer(quiet) {
-  const PORT = 3040;
+export async function startServer(quiet, port = 3040) {
 
   await seedTestData();
 
@@ -145,9 +144,9 @@ export async function startServer(quiet) {
     });
   });
 
-  const server = app.listen(PORT);
+  const server = app.listen(port);
   if (quiet !== true) {
-    console.log("ICF shim server listening on http://localhost:" + PORT + "/zasis");
+    console.log("ICF shim server listening on http://localhost:" + port + "/zasis");
   }
 
   return server;
