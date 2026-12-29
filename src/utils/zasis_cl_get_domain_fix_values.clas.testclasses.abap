@@ -187,6 +187,12 @@ CLASS ltcl_domain_query IMPLEMENTATION.
   METHOD count_only.
     request->top = 0.
     query( expected_total = 2 ).
+    cl_abap_unit_assert=>assert_false( response->data_set ).
+    " $top=0 with $count=true must not return rows, whatever page size RAP passes.
+    request->top = if_rap_query_paging=>page_size_unlimited.
+    response = NEW #( ).
+    query( expected_total = 2 ).
+    cl_abap_unit_assert=>assert_false( response->data_set ).
   ENDMETHOD.
 
   METHOD missing_filter.

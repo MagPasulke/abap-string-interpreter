@@ -106,7 +106,10 @@ CLASS zasis_cl_get_domain_fix_values IMPLEMENTATION.
           "explicit page size 0 requests no rows, only the count
           CLEAR result.
         ENDIF.
-        io_response->set_data( result ).
+        IF io_request->is_data_requested( ).
+          "RAP returns rows to the client even if it only requested the count
+          io_response->set_data( result ).
+        ENDIF.
 
       CATCH cx_rap_query_response_set_twic ##NO_HANDLER.
         "response already set : ignore
