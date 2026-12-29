@@ -3,7 +3,19 @@
 GitHub Actions checks changes off-stack, gives reviewers evidence about test
 effectiveness and automates release preparation. The
 [workflow definitions](../../.github/workflows) specify when each check runs.
-Repository merge rules separately determine which results are required to merge.
+
+## PR checks and merge rules
+
+Open the pull request's **Checks** tab and select the run for the revision
+under review. Job logs show which command or assertion failed. Open the run
+in **Actions** for the coverage or mutation summary and downloadable artifacts.
+Local and SAP test results stay with the [test runner](testing.md#running-tests-and-finding-results).
+
+A failing test or validation marks its check as failed on the PR. Review the
+log, correct the cause and verify the next run. A failed check blocks merging
+when the target branch's rules require it to pass. An optional check still
+reports the failure to reviewers but does not itself prevent merging. The PR
+merge box shows which requirements remain unmet.
 
 ## Continuous integration
 

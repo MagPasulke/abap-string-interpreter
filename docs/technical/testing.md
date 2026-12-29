@@ -6,9 +6,29 @@ the deployed service in its target environment. A change to an error response
 can warrant both a focused test for the decision and a shared scenario for the
 public contract.
 
-See [package.json](../../package.json) for the commands and
-[Off-Stack Development](off-stack-development.md) for how the local runtime
-works.
+## Running tests and finding results
+
+From the repository root, use Node.js with built-in TypeScript support, npm,
+Git and network access to fetch dependencies. Run `npm ci` on a fresh checkout
+or after the lockfile changes. The [scripts](../../package.json) print results
+to the terminal. Choose the command for the question you want to answer:
+
+- **Local checks:** `npm test` runs lint, TypeScript checks and transpiled ABAP
+  Unit. Use `npm run unit` for just the build and Unit tests.
+- **Local HTTP contract:** `npm run icf-test` reuses the build from `npm test`
+  or `npm run unit`. Rebuild after ABAP changes.
+- **Test effectiveness:** `npm run coverage` uses the same build for
+  [line coverage](#line-coverage). `npm run mutation:icf` prepares its own build
+  for [mutation testing](#mutation-testing).
+- **Deployed HTTP contract:** After [SAP setup](#sap-test-setup), run
+  `npm run sap-test` for all configured targets or `npm run sap-auth-test` for
+  requests without credentials against the `sap` target.
+- **Native ABAP Unit:** After syncing and activating the revision on SAP,
+  select the package in ADT, choose **Run As → ABAP Unit Test** and inspect
+  the ABAP Unit view.
+
+For results attached to a commit, see
+[PR checks and merge rules](cicd.md#pr-checks-and-merge-rules).
 
 ## ABAP Unit
 
@@ -86,8 +106,10 @@ authorized control request.
 
 ### Seeding the test RuleSet
 
-`sap-test` expects existing data. `npm run sap-seed -- <env>` writes only to the
-selected environment through the RuleSet OData service. It leaves an existing
+`sap-test` expects existing data. To create a missing fixture in the `sap`
+environment, run `npm run sap-seed -- sap`. Replace the final `sap` with the
+intended environment key. The command writes only to that environment through
+the RuleSet OData service. It leaves an existing
 active RuleSet with the same ID unchanged, even if its rules differ.
 
 Seeding requires the published `ZASIS_UI_RULESET_O4` binding, service start
