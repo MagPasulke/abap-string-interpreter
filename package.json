@@ -19,8 +19,8 @@
   "author": "Philipp Doelker",
   "license": "MIT",
   "devDependencies": {
-    "@abap/stryker-cli": "0.1.1",
-    "@abap/stryker-config": "0.1.1",
+    "@abap/stryker-cli": "0.1.2",
+    "@abap/stryker-config": "0.1.2",
     "@abaplint/cli": "^2.120.127",
     "@abaplint/database-sqlite": "^2.14.35",
     "@abaplint/runtime": "^2.14.41",
