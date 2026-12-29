@@ -639,6 +639,7 @@ Available statuses:
 Operational consequences:
 
 - Only **Active** catalog entries appear in the Rule Item value help.
+- A catalog entry cannot be saved without a class name.
 - Saving a Rule Item fails if the referenced custom logic is not registered or is not **Active**.
 - Execution fails with an application error if a RuleSet still references a catalog entry that is no longer **Active**.
 - A catalog entry cannot be deleted while any Rule Item still references it.
@@ -710,7 +711,7 @@ Available statuses:
 Operational consequences:
 
 - Only **Active** catalog entries appear in the Rule Item value help.
-- When saving a catalog entry, ZASIS validates that the named class exists and implements `ZASIS_IF_EVENT_PRODUCER`. Saving fails if the class is missing or does not implement the interface.
+- When saving a catalog entry, ZASIS validates that the named class exists and implements `ZASIS_IF_EVENT_PRODUCER`. Saving fails if the class name is empty, the class is missing, or it does not implement the interface.
 - A catalog entry cannot be deleted while any Rule Item still references it.
 
 > **Note:** Unlike Custom Logic, the catalog status does not block saving a Rule Item — Rule Item save validation checks only that the class exists and implements the correct interface, not that its catalog entry is Active. To prevent runtime use of a retired implementation, remove it from all Rule Items before setting the catalog entry to Deprecated.
