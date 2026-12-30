@@ -87,8 +87,9 @@ CLASS zasis_cl_get_domain_fix_values IMPLEMENTATION.
           ) TO result.
         ENDLOOP.
 
+        "page_size_unlimited is -1, but ABAP SQL rejects negative limits: UP TO 0 ROWS reads all rows
         DATA(max_index) = 0.
-        IF top IS NOT INITIAL.
+        IF top > 0.
           max_index = top + skip.
         ENDIF.
 
@@ -101,7 +102,14 @@ CLASS zasis_cl_get_domain_fix_values IMPLEMENTATION.
         ENDIF.
 
         io_response->set_total_number_of_records( lines( result ) ).
-        io_response->set_data( result ).
+        IF top = 0.
+          "explicit page size 0 requests no rows, only the count
+          CLEAR result.
+        ENDIF.
+        IF io_request->is_data_requested( ).
+          "RAP returns rows to the client even if it only requested the count
+          io_response->set_data( result ).
+        ENDIF.
 
       CATCH cx_rap_query_response_set_twic ##NO_HANDLER.
         "response already set : ignore

@@ -104,6 +104,9 @@ CLASS ltcl_domain_query DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL H
     METHODS structured_type FOR TESTING RAISING cx_static_check.
     METHODS excluded_domain FOR TESTING RAISING cx_static_check.
     METHODS top_only FOR TESTING RAISING cx_static_check.
+    METHODS unlimited FOR TESTING RAISING cx_static_check.
+    METHODS top_zero FOR TESTING RAISING cx_static_check.
+    METHODS top_zero_and_skip FOR TESTING RAISING cx_static_check.
     METHODS skip_unlimited FOR TESTING RAISING cx_static_check.
     METHODS top_and_skip FOR TESTING RAISING cx_static_check.
     METHODS past_end FOR TESTING RAISING cx_static_check.
@@ -184,6 +187,12 @@ CLASS ltcl_domain_query IMPLEMENTATION.
   METHOD count_only.
     request->top = 0.
     query( expected_total = 2 ).
+    cl_abap_unit_assert=>assert_false( response->data_set ).
+    " $top=0 with $count=true must not return rows, whatever page size RAP passes.
+    request->top = if_rap_query_paging=>page_size_unlimited.
+    response = NEW #( ).
+    query( expected_total = 2 ).
+    cl_abap_unit_assert=>assert_false( response->data_set ).
   ENDMETHOD.
 
   METHOD missing_filter.
@@ -221,6 +230,28 @@ CLASS ltcl_domain_query IMPLEMENTATION.
   METHOD top_only.
     request->top = 1.
     query( expected_rows = 1 ).
+  ENDMETHOD.
+
+  METHOD unlimited.
+    request->top = if_rap_query_paging=>page_size_unlimited.
+    query( expected_rows  = 2
+           expected_total = 2 ).
+  ENDMETHOD.
+
+  METHOD top_zero.
+    " UP TO 0 ROWS reads all rows, but a page size of 0 asks for none.
+    request->top = 0.
+    query( expected_rows  = 0
+           expected_total = 2 ).
+  ENDMETHOD.
+
+  METHOD top_zero_and_skip.
+    request->top = 0.
+    request->skip = 1.
+    query( expected_rows = 0 ).
+    " The offset must not become a row limit, or the count would drop to 0.
+    " The exact count is not asserted, because it currently excludes skipped rows (#252).
+    cl_abap_unit_assert=>assert_true( xsdbool( response->total > 0 ) ).
   ENDMETHOD.
 
   METHOD skip_unlimited.
