@@ -4,6 +4,7 @@
   <asx:values>
    <DCLS>
     <DCLNAME>ZASIS_AC_CONFIG</DCLNAME>
+    <DCLLANGUAGE>E</DCLLANGUAGE>
    </DCLS>
   </asx:values>
  </asx:abap>

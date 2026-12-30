@@ -6,6 +6,6 @@ define role ZASIS_AC_CONFIG {
             on
                 ZASIS_I_CONFIG
                     where
-                        (ConfigKey) = aspect pfcg_auth(ZASIS_GRL, ZASIS_RULE, ACTVT = '03');
+                        (ConfigKey) = aspect pfcg_auth(ZASIS_CFG, ZASIS_CKEY, ACTVT = '03');
 
 }

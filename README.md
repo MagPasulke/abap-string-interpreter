@@ -29,7 +29,7 @@ ZASIS lets you define a **RuleSet** once and reuse it everywhere. A RuleSet is a
 | **Context passing** | Pass key/value pairs alongside the input string — echoed in the response and forwarded to custom logic and event producers |
 | **Regex validation** | Invalid regex patterns are rejected at save time in the UI |
 | **Test from UI** | Execute a RuleSet directly from the Fiori maintenance screen via the `Test RuleSet` action |
-| **Authorization** | Per-RuleSet activity checks (Create, Change, Display, Delete, Execute) via auth object `ZASIS_GRL` |
+| **Authorization** | Per-RuleSet activity checks (Create, Change, Display, Delete, Execute) via auth object `ZASIS_GRL`; separate object `ZASIS_CFG` for configuration maintenance |
 | **Three access points** | Fiori Elements UI · ABAP API · HTTP REST endpoint |
 
 ---
