@@ -71,6 +71,8 @@ The two entry-point handlers each adapt their respective SAP HTTP object model t
 
 A trailing `bulk` element (constant `ZASIS_CONSTANTS=>BULK-RESOURCE_PATH`) sets the validator's `IS_BULK` flag and is stripped before the RuleSet ID is read; it is only recognised directly after `ruleSetExecution/{id}`, and `GET` on it returns `405` (`ZASIS_MSGS/016`). `handle_bulk` loads the RuleSet once via `ZASIS_CL_RULESET_FACTORY` and calls `ZASIS_CL_INTERPRETER` once per item in input order; authorization is enforced by the interpreter's per-call execute check, not by the handler.
 
+The validator also enforces the [input limits](../user/manual.md#input-limits): the RuleSet ID length before it is assigned to the 12-character type, the body size before deserialization, and the string length and context entries before interpretation. Except for the fixed RuleSet ID length, limits come from `ZASIS_IF_CONFIG` with `ZASIS_CONSTANTS=>INPUT_LIMIT` as fallback. The size check runs after ICF has received the body; the transport size is limited by the ICM (`icm/HTTP/max_request_size_KB`).
+
 ---
 
 ## Data Model
@@ -85,7 +87,7 @@ A trailing `bulk` element (constant `ZASIS_CONSTANTS=>BULK-RESOURCE_PATH`) sets 
 | `ZASIS_EVTPRODCAT` | Active records for event producer class registrations |
 | `ZASISDR_CLCAT` | Draft table for custom logic catalog RAP BO |
 | `ZASISDR_EPCAT` | Draft table for event producer catalog RAP BO |
-| `ZASIS_CONFIG` | Key-value configuration (e.g. `BULK_MAX`); allowed keys are the fixed values of domain `ZASIS_CONFIG_KEY` (max. 10 characters – DDIC limit for fixed values) |
+| `ZASIS_CONFIG` | Key-value configuration (`BULK_MAX`, `BODY_MAX`, `INPUT_MAX`, `CTX_MAX`); allowed keys are the fixed values of domain `ZASIS_CONFIG_KEY` (max. 10 characters – DDIC limit for fixed values) |
 | `ZASISDR_CONFIG` | Draft table for configuration RAP BO |
 
 ### Rule Types

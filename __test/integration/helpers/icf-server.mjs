@@ -133,7 +133,8 @@ export async function startServer(quiet, port = 3040) {
   const app = express();
   app.disable('x-powered-by');
   app.set('etag', false);
-  app.use(express.raw({type: "*/*"}));
+  // Above the ZASIS body limit (BODY_MAX, default 1,000,000 characters), so that ZASIS rejects the request and not Express
+  app.use(express.raw({type: "*/*", limit: "5mb"}));
 
   app.all("/zasis/{*path}", async function (req, res) {
     await cl_express_icf_shim.run({

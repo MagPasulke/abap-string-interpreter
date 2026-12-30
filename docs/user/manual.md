@@ -24,6 +24,7 @@
    - [Bulk interpretation — POST /ruleSetExecution/{ruleSetId}/bulk](#bulk-interpretation)
    - [Retrieve RuleSet — GET /ruleSet/{ruleSetId}](#retrieve-ruleset)
    - [Export RuleSet — GET /ruleSetExport/{ruleSetId}](#export-ruleset)
+   - [Input Limits](#input-limits)
    - [Error Responses](#error-responses)
 5. [Custom Logic](#custom-logic)
    - [Catalog registration and status](#catalog-registration-and-status)
@@ -367,6 +368,7 @@ Returned when:
 - The `ruleSetId` does not exist
 - For `POST`, the `Content-Type` header is not `application/json`
 - The API path is malformed
+- An [input limit](#input-limits) is exceeded
 
 ```json
 {
@@ -451,7 +453,7 @@ Field names are matched case-insensitively. Unknown fields (e.g. `options.includ
 
 Request-level errors use the standard [error format](#error-responses) and behave like the single call:
 
-- **400** — unknown `ruleSetId` (`ZASIS_MSGS/007`), `Content-Type` not `application/json` (`ZASIS_MSGS/006`), malformed path
+- **400** — unknown `ruleSetId` (`ZASIS_MSGS/007`), `Content-Type` not `application/json` (`ZASIS_MSGS/006`), malformed path, `ruleSetId` too long (`ZASIS_MSGS/026`), request body too large (`ZASIS_MSGS/027`)
 - **405** — any method other than `POST` on the bulk URL (`ZASIS_MSGS/016`)
 - **403** — calling user lacks execute authorization for the RuleSet
 
@@ -466,11 +468,11 @@ The envelope is validated before the RuleSet is loaded; the whole request is rej
 
 The maximum defaults to 50 and can be changed without code changes via config key `BULK_MAX` (Configuration UI `ZASIS_UI_CONFIG`). If no entry exists or the value is not a positive integer, 50 applies.
 
-Items are checked in input order; the first offending item is reported. An empty `string_to_be_interpreted` is not an envelope error.
+Items are checked in input order; the first offending item is reported. An empty or too long `string_to_be_interpreted` and too many `context` entries are not envelope errors; they are reported on the item.
 
 #### Item errors
 
-A failing item does not fail the request: the response is still **200**. Errors raised as ZASIS service errors (e.g. empty `string_to_be_interpreted` → `ZASIS_MSGS/015`, invalid interpretation type, or a custom logic / event producer raising `ZASIS_CX_EXC`) are reported on the item itself. Error items carry `ERROR` and no `OUTPUT`; ok items carry `OUTPUT` and no `ERROR`; skipped items carry neither:
+A failing item does not fail the request: the response is still **200**. Errors raised as ZASIS service errors (e.g. empty `string_to_be_interpreted` → `ZASIS_MSGS/015`, too long string → `ZASIS_MSGS/028`, too many context entries → `ZASIS_MSGS/029`, invalid interpretation type, or a custom logic / event producer raising `ZASIS_CX_EXC`) are reported on the item itself. Error items carry `ERROR` and no `OUTPUT`; ok items carry `OUTPUT` and no `ERROR`; skipped items carry neither:
 
 ```json
 {
@@ -586,6 +588,21 @@ Same error format as the other GET endpoint. Returns 400 if the RuleSet does not
 
 ---
 
+### Input Limits
+
+The HTTP API rejects inputs above these limits. The message names the limit that applies.
+
+| Input | Default maximum | Config key | Code |
+|---|---|---|---|
+| `ruleSetId` in the URL (all endpoints) | 12 characters | – (fixed) | `ZASIS_MSGS/026` |
+| Request body (single and bulk) | 1,000,000 characters | `BODY_MAX` | `ZASIS_MSGS/027` |
+| `string_to_be_interpreted` (per item in bulk requests) | 10,000 characters | `INPUT_MAX` | `ZASIS_MSGS/028` |
+| `context` entries (per item in bulk requests) | 100 entries | `CTX_MAX` | `ZASIS_MSGS/029` |
+
+An input exactly at the limit is accepted. The response is **400**, except that in bulk requests `ZASIS_MSGS/028` and `ZASIS_MSGS/029` are reported on the [item](#item-errors). The number of bulk items is limited separately, see [Bulk interpretation](#bulk-interpretation).
+
+Limits with a config key can be changed in the Configuration UI `ZASIS_UI_CONFIG`. If no entry exists or the value is not a positive integer, the default applies. When you raise `BULK_MAX` or `INPUT_MAX`, check whether `BODY_MAX` must be raised as well. The limits do not apply to the ABAP API.
+
 ### Error Responses
 
 All errors follow the same envelope structure:
@@ -602,7 +619,7 @@ All errors follow the same envelope structure:
 
 | HTTP Status | Cause                                                                 |
 |------------|-----------------------------------------------------------------------|
-| `400`       | Invalid input, unknown RuleSet, wrong content-type, malformed path    |
+| `400`       | Invalid input, [input limit](#input-limits) exceeded, unknown RuleSet, wrong content-type, malformed path |
 | `403`       | Authorization check failed for the given RuleSet and user             |
 | `500`       | HTTP request payload could not be read                                |
 | `405`       | HTTP method not supported (only GET and POST are valid)               |
@@ -744,7 +761,7 @@ ZASIS uses a dedicated authorization object (`ZASIS_GRL`) to control access to R
 
 The same authorization object is also used for the **Custom Logic Catalog** and the **Event Producer Catalog**. Users who register, change, or retire custom logic or event producer catalog entries need the corresponding display/create/change/delete activities in addition to RuleSet permissions.
 
-Maintaining **configuration** entries (e.g. `BULK_MAX`) uses the separate authorization object `ZASIS_CFG`: display (`03`) with `ZASIS_CKEY` covering the config key (or `*`), plus create/change/delete (`01`/`02`/`06`). See [Authorization](../technical/authorization.md#configuration-maintenance) for details.
+Maintaining **configuration** entries (e.g. `BULK_MAX`, `BODY_MAX`, `INPUT_MAX`, `CTX_MAX`) uses the separate authorization object `ZASIS_CFG`: display (`03`) with `ZASIS_CKEY` covering the config key (or `*`), plus create/change/delete (`01`/`02`/`06`). See [Authorization](../technical/authorization.md#configuration-maintenance) for details.
 
 Users without the required authorization receive a `403 Forbidden` response on API calls, or see no data in the Fiori application.
 

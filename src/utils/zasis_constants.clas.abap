@@ -90,6 +90,19 @@ CLASS zasis_constants DEFINITION
         END OF item_status,
       END OF bulk.
 
+    CONSTANTS:
+      "! Size limits for HTTP request inputs.
+      BEGIN OF input_limit,
+        "! Maximum length of a RuleSet ID in the URL (length of ZASIS_RULESET_ID, not configurable).
+        ruleset_id_length TYPE i VALUE 12,
+        "! Default maximum request body size in characters.
+        body_length       TYPE i VALUE 1000000,
+        "! Default maximum length of the string to be interpreted in characters.
+        string_length     TYPE i VALUE 10000,
+        "! Default maximum number of context entries per interpretation.
+        context_entries   TYPE i VALUE 100,
+      END OF input_limit.
+
   PROTECTED SECTION.
   PRIVATE SECTION.
 ENDCLASS.

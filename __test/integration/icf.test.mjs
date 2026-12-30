@@ -2,7 +2,7 @@
  * ICF Shim Integration Test Runner.
  * Runs shared scenarios against the local Express + ICF shim server.
  */
-import { describe, it, before, after } from 'node:test';
+import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer, setConfig, deleteConfig } from './helpers/icf-server.mjs';
 import { sharedTests } from './scenarios.mjs';
@@ -98,5 +98,43 @@ describe('POST /ruleSetExecution/{id}/bulk with configured BULK_MAX', () => {
     assert.equal(ok.status, 200);
     const tooMany = await request('POST', bulkUrl, { body: { items: items(51) } });
     assert.equal(tooMany.status, 400);
+  });
+});
+
+// ICF-only: sap-test must not change the configuration of a real system
+describe('Configured input limits', () => {
+  const url = `/ruleSetExecution/${RULESET}`;
+  const codeOf = ({ status, body }) => {
+    assert.equal(status, 400);
+    const error = body.ERROR || body.error;
+    assert.ok(error, 'Expected error envelope');
+    return error.CODE || error.code;
+  };
+
+  afterEach(async () => {
+    for (const key of ['BODY_MAX', 'INPUT_MAX', 'CTX_MAX']) {
+      await deleteConfig(key);
+    }
+  });
+
+  it('BODY_MAX replaces the default', async () => {
+    await setConfig('BODY_MAX', '20');
+    const body = { string_to_be_interpreted: 'x' };
+    assert.equal(codeOf(await request('POST', url, { body })), 'ZASIS_MSGS/027');
+  });
+
+  it('INPUT_MAX replaces the default', async () => {
+    await setConfig('INPUT_MAX', '10001');
+    const ok = await request('POST', url, { body: { string_to_be_interpreted: 'x'.repeat(10001) } });
+    assert.equal(ok.status, 200);
+    const tooLong = await request('POST', url, { body: { string_to_be_interpreted: 'x'.repeat(10002) } });
+    assert.equal(codeOf(tooLong), 'ZASIS_MSGS/028');
+  });
+
+  it('CTX_MAX replaces the default', async () => {
+    await setConfig('CTX_MAX', '1');
+    const context = [{ ctx_key: 'a', value: '1' }, { ctx_key: 'b', value: '2' }];
+    const body = { string_to_be_interpreted: 'x', context };
+    assert.equal(codeOf(await request('POST', url, { body })), 'ZASIS_MSGS/029');
   });
 });

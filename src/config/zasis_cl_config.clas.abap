@@ -11,7 +11,10 @@ CLASS zasis_cl_config DEFINITION
 
     CONSTANTS:
       BEGIN OF config_key,
-        bulk_max_items TYPE zasis_config_key VALUE 'BULK_MAX',
+        bulk_max_items      TYPE zasis_config_key VALUE 'BULK_MAX',
+        body_max_length     TYPE zasis_config_key VALUE 'BODY_MAX',
+        string_max_length   TYPE zasis_config_key VALUE 'INPUT_MAX',
+        context_max_entries TYPE zasis_config_key VALUE 'CTX_MAX',
       END OF config_key.
 
     "! Reads a config value by key; returns an initial value if no row exists
@@ -38,6 +41,21 @@ CLASS zasis_cl_config IMPLEMENTATION.
   METHOD zasis_if_config~get_bulk_max_items.
     max_items = to_positive_int( value    = read_value( config_key-bulk_max_items )
                                  fallback = zasis_constants=>bulk-max_items ).
+  ENDMETHOD.
+
+  METHOD zasis_if_config~get_body_max_length.
+    max_length = to_positive_int( value    = read_value( config_key-body_max_length )
+                                  fallback = zasis_constants=>input_limit-body_length ).
+  ENDMETHOD.
+
+  METHOD zasis_if_config~get_string_max_length.
+    max_length = to_positive_int( value    = read_value( config_key-string_max_length )
+                                  fallback = zasis_constants=>input_limit-string_length ).
+  ENDMETHOD.
+
+  METHOD zasis_if_config~get_context_max_entries.
+    max_entries = to_positive_int( value    = read_value( config_key-context_max_entries )
+                                   fallback = zasis_constants=>input_limit-context_entries ).
   ENDMETHOD.
 
   METHOD read_value.

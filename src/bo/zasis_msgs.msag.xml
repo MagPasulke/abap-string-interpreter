@@ -152,6 +152,30 @@
      <MSGNR>025</MSGNR>
      <TEXT>RuleSet &amp;1 is ambiguous: more than one header found</TEXT>
     </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZASIS_MSGS</ARBGB>
+     <MSGNR>026</MSGNR>
+     <TEXT>RuleSet ID exceeds the maximum of &amp;1 characters</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZASIS_MSGS</ARBGB>
+     <MSGNR>027</MSGNR>
+     <TEXT>Request body exceeds the maximum of &amp;1 characters</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZASIS_MSGS</ARBGB>
+     <MSGNR>028</MSGNR>
+     <TEXT>String to be interpreted exceeds the maximum of &amp;1 characters</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZASIS_MSGS</ARBGB>
+     <MSGNR>029</MSGNR>
+     <TEXT>Context exceeds the maximum of &amp;1 entries</TEXT>
+    </T100>
    </T100>
   </asx:values>
  </asx:abap>

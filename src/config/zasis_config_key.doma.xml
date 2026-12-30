@@ -19,6 +19,24 @@
      <DOMVALUE_L>BULK_MAX</DOMVALUE_L>
      <DDTEXT>Max. number of items per bulk request</DDTEXT>
     </DD07V>
+    <DD07V>
+     <VALPOS>0002</VALPOS>
+     <DDLANGUAGE>E</DDLANGUAGE>
+     <DOMVALUE_L>BODY_MAX</DOMVALUE_L>
+     <DDTEXT>Max. request body size in characters</DDTEXT>
+    </DD07V>
+    <DD07V>
+     <VALPOS>0003</VALPOS>
+     <DDLANGUAGE>E</DDLANGUAGE>
+     <DOMVALUE_L>INPUT_MAX</DOMVALUE_L>
+     <DDTEXT>Max. length of the string to be interpreted</DDTEXT>
+    </DD07V>
+    <DD07V>
+     <VALPOS>0004</VALPOS>
+     <DDLANGUAGE>E</DDLANGUAGE>
+     <DOMVALUE_L>CTX_MAX</DOMVALUE_L>
+     <DDTEXT>Max. number of context entries</DDTEXT>
+    </DD07V>
    </DD07V_TAB>
   </asx:values>
  </asx:abap>

@@ -36,11 +36,26 @@ CLASS ltcl_config_double DEFINITION FOR TESTING.
   PUBLIC SECTION.
     INTERFACES zasis_if_config.
     DATA bulk_max_items TYPE i.
+    DATA body_max_length TYPE i.
+    DATA string_max_length TYPE i.
+    DATA context_max_entries TYPE i.
 ENDCLASS.
 
 CLASS ltcl_config_double IMPLEMENTATION.
   METHOD zasis_if_config~get_bulk_max_items.
     max_items = bulk_max_items.
+  ENDMETHOD.
+
+  METHOD zasis_if_config~get_body_max_length.
+    max_length = body_max_length.
+  ENDMETHOD.
+
+  METHOD zasis_if_config~get_string_max_length.
+    max_length = string_max_length.
+  ENDMETHOD.
+
+  METHOD zasis_if_config~get_context_max_entries.
+    max_entries = context_max_entries.
   ENDMETHOD.
 ENDCLASS.
 
@@ -84,6 +99,20 @@ CLASS ltcl_validator DEFINITION FOR TESTING
     METHODS test_short_bulk_route FOR TESTING RAISING zasis_cx_exc.
     METHODS test_export_route FOR TESTING RAISING zasis_cx_exc.
     METHODS test_empty_last_segment_raises FOR TESTING.
+    METHODS test_ruleset_id_max_length_ok FOR TESTING RAISING zasis_cx_exc.
+    METHODS test_ruleset_id_too_long FOR TESTING.
+    METHODS test_ruleset_id_limit_is_ddic FOR TESTING.
+    METHODS test_body_max_length_ok FOR TESTING RAISING zasis_cx_exc.
+    METHODS test_body_too_large FOR TESTING.
+    METHODS test_input_at_limits_ok FOR TESTING RAISING zasis_cx_exc.
+    METHODS test_string_too_long FOR TESTING.
+    METHODS test_context_too_many_entries FOR TESTING.
+
+    METHODS assert_limit_exceeded
+      IMPORTING
+        exc        TYPE REF TO zasis_cx_exc
+        exp_textid LIKE if_t100_message=>t100key
+        exp_limit  TYPE i.
 
     METHODS assert_raises_bulk_count
       IMPORTING
@@ -389,6 +418,101 @@ CLASS ltcl_validator IMPLEMENTATION.
       CATCH zasis_cx_exc INTO DATA(exc).
         cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key
                                             exp = zasis_cx_exc=>invalid_api_route ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD assert_limit_exceeded.
+    cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key
+                                        exp = exp_textid ).
+    cl_abap_unit_assert=>assert_equals( act = exc->limit
+                                        exp = exp_limit ).
+    cl_abap_unit_assert=>assert_equals( act = exc->http_status
+                                        exp = '400' ).
+  ENDMETHOD.
+
+  METHOD test_ruleset_id_max_length_ok.
+    mock->mock_path = '/ruleSet/ABCDEFGHIJKL'.
+
+    cl_abap_unit_assert=>assert_equals( act = cut->extract_ruleset_id( )
+                                        exp = 'ABCDEFGHIJKL' ).
+  ENDMETHOD.
+
+  METHOD test_ruleset_id_too_long.
+    mock->mock_path = '/ruleSet/ABCDEFGHIJKLM'.
+
+    TRY.
+        cut->extract_ruleset_id( ).
+        cl_abap_unit_assert=>fail( msg = 'Expected exception' ).
+      CATCH zasis_cx_exc INTO DATA(exc).
+        assert_limit_exceeded( exc        = exc
+                               exp_textid = zasis_cx_exc=>ruleset_id_too_long
+                               exp_limit  = 12 ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD test_ruleset_id_limit_is_ddic.
+    " The constant must follow the data element: the assignment truncates to the DDIC length
+    DATA(ruleset_id) = CONV zasis_ruleset_id( repeat( val = `A`
+                                                      occ = zasis_constants=>input_limit-ruleset_id_length + 1 ) ).
+
+    cl_abap_unit_assert=>assert_equals( act = strlen( ruleset_id )
+                                        exp = zasis_constants=>input_limit-ruleset_id_length ).
+  ENDMETHOD.
+
+  METHOD test_body_max_length_ok.
+    config->body_max_length = 5.
+    mock->mock_body = `12345`.
+    cut->validate_body( ).
+  ENDMETHOD.
+
+  METHOD test_body_too_large.
+    config->body_max_length = 5.
+    mock->mock_body = `123456`.
+
+    TRY.
+        cut->validate_body( ).
+        cl_abap_unit_assert=>fail( msg = 'Expected exception' ).
+      CATCH zasis_cx_exc INTO DATA(exc).
+        assert_limit_exceeded( exc        = exc
+                               exp_textid = zasis_cx_exc=>body_too_large
+                               exp_limit  = 5 ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD test_input_at_limits_ok.
+    config->string_max_length = 3.
+    config->context_max_entries = 2.
+    cut->validate_interpretation_input( string_to_be_interpreted = `abc`
+                                        context                  = VALUE #( ( ctx_key = 'a' ) ( ctx_key = 'b' ) ) ).
+  ENDMETHOD.
+
+  METHOD test_string_too_long.
+    config->string_max_length = 3.
+    config->context_max_entries = 2.
+
+    TRY.
+        cut->validate_interpretation_input( string_to_be_interpreted = `abcd`
+                                            context                  = VALUE #( ) ).
+        cl_abap_unit_assert=>fail( msg = 'Expected exception' ).
+      CATCH zasis_cx_exc INTO DATA(exc).
+        assert_limit_exceeded( exc        = exc
+                               exp_textid = zasis_cx_exc=>string_too_long
+                               exp_limit  = 3 ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD test_context_too_many_entries.
+    config->string_max_length = 3.
+    config->context_max_entries = 1.
+
+    TRY.
+        cut->validate_interpretation_input( string_to_be_interpreted = `abc`
+                                            context                  = VALUE #( ( ctx_key = 'a' ) ( ctx_key = 'b' ) ) ).
+        cl_abap_unit_assert=>fail( msg = 'Expected exception' ).
+      CATCH zasis_cx_exc INTO DATA(exc).
+        assert_limit_exceeded( exc        = exc
+                               exp_textid = zasis_cx_exc=>context_too_many_entries
+                               exp_limit  = 1 ).
     ENDTRY.
   ENDMETHOD.
 
