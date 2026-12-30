@@ -10,6 +10,10 @@ CLASS lhc_rulesetitem DEFINITION INHERITING FROM cl_abap_behavior_handler.
       IMPORTING keys FOR RuleSetItem~checkCustomLogic. ##CALLED
     METHODS precheck_update FOR PRECHECK
       IMPORTING entities FOR UPDATE RuleSetItem ##CALLED.
+    "! Returns the error message for an invalid PCRE pattern; not bound if the pattern is valid
+    METHODS check_regex
+      IMPORTING !regex        TYPE zasis_interpretrule
+      RETURNING VALUE(result) TYPE REF TO zasis_cx_ruleset_ui.
 
 ENDCLASS.
 
@@ -25,21 +29,23 @@ CLASS lhc_rulesetitem IMPLEMENTATION.
     ENDIF.
 
     LOOP AT rulesetitems INTO DATA(rulesetitem).
-      TRY.
-          DATA(regex) = cl_abap_regex=>create_pcre( pattern = rulesetitem-InterpretationRule ) ##NEEDED.
-
-        CATCH cx_sy_regex cx_sy_invalid_regex_operation.
-
-          APPEND VALUE #( %tky = rulesetitem-%tky ) TO failed-rulesetitem.
-
-          APPEND VALUE #( %tky = rulesetitem-%tky
-                          %msg = NEW zasis_cx_ruleset_ui( textid   = zasis_cx_ruleset_ui=>invalid_regex
-                                                          severity = if_abap_behv_message=>severity-error
-                                                          regex    = rulesetitem-InterpretationRule ) )
-                 TO reported-rulesetitem.
-
-      ENDTRY.
+      DATA(message) = check_regex( rulesetitem-InterpretationRule ).
+      IF message IS BOUND.
+        APPEND VALUE #( %tky = rulesetitem-%tky ) TO failed-rulesetitem.
+        APPEND VALUE #( %tky = rulesetitem-%tky
+                        %msg = message ) TO reported-rulesetitem.
+      ENDIF.
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD check_regex.
+    TRY.
+        cl_abap_regex=>create_pcre( pattern = regex ).
+      CATCH cx_sy_regex cx_sy_invalid_regex_operation.
+        result = NEW #( textid   = zasis_cx_ruleset_ui=>invalid_regex
+                        severity = if_abap_behv_message=>severity-error
+                        regex    = regex ).
+    ENDTRY.
   ENDMETHOD.
 
   METHOD checkEventProducer.
@@ -141,21 +147,12 @@ CLASS lhc_rulesetitem IMPLEMENTATION.
       " was updated, not deleted.
       IF entity-%control-InterpretationRule = '01' AND entity-%control-InterpretationRule IS NOT INITIAL.
 
-        TRY.
-            DATA(regex) = cl_abap_regex=>create_pcre( pattern = entity-InterpretationRule ) ##NEEDED.
-
-          CATCH cx_sy_invalid_regex.
-
-            " invalid regex
-            APPEND VALUE #( %tky = entity-%tky ) TO failed-rulesetitem.
-
-            APPEND VALUE #( %tky = entity-%tky
-                            %msg = NEW zasis_cx_ruleset_ui( textid   = zasis_cx_ruleset_ui=>invalid_regex
-                                                            severity = if_abap_behv_message=>severity-error
-                                                            regex    = entity-InterpretationRule ) )
-                   TO reported-rulesetitem.
-
-        ENDTRY.
+        DATA(message) = check_regex( entity-InterpretationRule ).
+        IF message IS BOUND.
+          APPEND VALUE #( %tky = entity-%tky ) TO failed-rulesetitem.
+          APPEND VALUE #( %tky = entity-%tky
+                          %msg = message ) TO reported-rulesetitem.
+        ENDIF.
 
       ENDIF.
 
@@ -182,57 +179,29 @@ CLASS lhc_ZASIS_I_RULESET IMPLEMENTATION.
   METHOD get_global_authorizations.
 
     IF requested_authorizations-%create = if_abap_behv=>mk-on.
-
-      AUTHORITY-CHECK OBJECT 'ZASIS_GRL'
-                      ID 'ZASIS_RULE' DUMMY
-                      ID 'ACTVT'      FIELD '01'.
-
-      result-%create = COND #( WHEN sy-subrc = 0 THEN if_abap_behv=>auth-allowed ELSE if_abap_behv=>auth-unauthorized ).
-
-      IF result-%create = if_abap_behv=>auth-unauthorized.
-        APPEND VALUE #( %msg = NEW zasis_cx_ruleset_ui( textid   = zasis_cx_ruleset_ui=>no_auth
-                                                        severity = if_abap_behv_message=>severity-error
-                                                        action   = |Create| ) )
-               TO reported-ruleset.
-
+      IF zasis_cl_auth_checker=>is_activity_allowed( '01' ).
+        result-%create = if_abap_behv=>auth-allowed.
+      ELSE.
+        result-%create = if_abap_behv=>auth-unauthorized.
+        APPEND VALUE #( %msg = zasis_cx_ruleset_ui=>no_auth_message( `Create` ) ) TO reported-ruleset.
       ENDIF.
-
     ENDIF.
 
-    " Authorization check for update operations
     IF requested_authorizations-%update = if_abap_behv=>mk-on.
-
-      AUTHORITY-CHECK OBJECT 'ZASIS_GRL'
-                      ID 'ZASIS_RULE' DUMMY
-                      ID 'ACTVT'      FIELD '02'.
-
-      result-%update = COND #( WHEN sy-subrc = 0 THEN if_abap_behv=>auth-allowed ELSE if_abap_behv=>auth-unauthorized ).
-
-      IF result-%update = if_abap_behv=>auth-unauthorized.
-
-        APPEND VALUE #( %msg = NEW zasis_cx_ruleset_ui( textid   = zasis_cx_ruleset_ui=>no_auth
-                                                        severity = if_abap_behv_message=>severity-error
-                                                        action   = 'Update' ) )
-               TO reported-ruleset.
-
+      IF zasis_cl_auth_checker=>is_activity_allowed( '02' ).
+        result-%update = if_abap_behv=>auth-allowed.
+      ELSE.
+        result-%update = if_abap_behv=>auth-unauthorized.
+        APPEND VALUE #( %msg = zasis_cx_ruleset_ui=>no_auth_message( `Update` ) ) TO reported-ruleset.
       ENDIF.
     ENDIF.
 
     IF requested_authorizations-%delete = if_abap_behv=>mk-on.
-
-      AUTHORITY-CHECK OBJECT 'ZASIS_GRL'
-                      ID 'ZASIS_RULE' DUMMY
-                      ID 'ACTVT'      FIELD '06'.
-
-      result-%delete = COND #( WHEN sy-subrc = 0 THEN if_abap_behv=>auth-allowed ELSE if_abap_behv=>auth-unauthorized ).
-
-      IF result-%delete = if_abap_behv=>auth-unauthorized.
-
-        APPEND VALUE #( %msg = NEW zasis_cx_ruleset_ui( textid   = zasis_cx_ruleset_ui=>no_auth
-                                                        severity = if_abap_behv_message=>severity-error
-                                                        action   = 'Delete' ) )
-               TO reported-ruleset.
-
+      IF zasis_cl_auth_checker=>is_activity_allowed( '06' ).
+        result-%delete = if_abap_behv=>auth-allowed.
+      ELSE.
+        result-%delete = if_abap_behv=>auth-unauthorized.
+        APPEND VALUE #( %msg = zasis_cx_ruleset_ui=>no_auth_message( `Delete` ) ) TO reported-ruleset.
       ENDIF.
     ENDIF.
   ENDMETHOD.

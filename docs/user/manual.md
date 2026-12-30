@@ -761,7 +761,7 @@ ZASIS uses a dedicated authorization object (`ZASIS_GRL`) to control access to R
 
 The same authorization object is also used for the **Custom Logic Catalog** and the **Event Producer Catalog**. Users who register, change, or retire custom logic or event producer catalog entries need the corresponding display/create/change/delete activities in addition to RuleSet permissions.
 
-Maintaining **configuration** entries (e.g. `BULK_MAX`, `INPUT_MAX`) also uses `ZASIS_GRL`: display (`03`) with `ZASIS_RULE` covering the config key (or `*`), plus create/change/delete (`01`/`02`/`06`). See [Authorization](../technical/authorization.md#configuration-maintenance) for details.
+Maintaining **configuration** entries (e.g. `BULK_MAX`, `BODY_MAX`, `INPUT_MAX`, `CTX_MAX`) uses the separate authorization object `ZASIS_CFG`: display (`03`) with `ZASIS_CKEY` covering the config key (or `*`), plus create/change/delete (`01`/`02`/`06`). See [Authorization](../technical/authorization.md#configuration-maintenance) for details.
 
 Users without the required authorization receive a `403 Forbidden` response on API calls, or see no data in the Fiori application.
 
