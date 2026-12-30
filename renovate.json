@@ -1,0 +1,24 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["custom.jsonata"],
+  "schedule": ["* 0-5 1 * *"],
+  "semanticCommits": "enabled",
+  "customManagers": [
+    {
+      "customType": "jsonata",
+      "fileFormat": "json",
+      "managerFilePatterns": ["/^abap_transpile\\.json$/"],
+      "matchStrings": ["libs.{ \"depName\": $substringAfter(url, \"https://github.com/\"), \"packageName\": url, \"currentDigest\": ref }"],
+      "currentValueTemplate": "main",
+      "datasourceTemplate": "git-refs"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchManagers": ["custom.jsonata"],
+      "groupName": "open-abap libraries",
+      "semanticCommitType": "build",
+      "semanticCommitScope": "deps"
+    }
+  ]
+}
