@@ -11,6 +11,7 @@ CLASS ltcl_auth_checker DEFINITION FINAL FOR TESTING
     METHODS execute_requires_16_for_id FOR TESTING RAISING zasis_cx_no_auth.
     METHODS activity_allowed_for_any_id FOR TESTING.
     METHODS activity_denied_without_auth FOR TESTING.
+    METHODS config_activity_is_separate FOR TESTING.
 ENDCLASS.
 
 CLASS ltcl_auth_checker IMPLEMENTATION.
@@ -25,7 +26,10 @@ CLASS ltcl_auth_checker IMPLEMENTATION.
         ( VALUE #( ( fieldname = 'ACTVT' fieldvalues = VALUE #( ( lower_value = '03' ) ) )
                    ( fieldname = 'ZASIS_RULE' fieldvalues = VALUE #( ( lower_value = 'READ_ONLY' ) ) ) ) )
         ( VALUE #( ( fieldname = 'ACTVT' fieldvalues = VALUE #( ( lower_value = '16' ) ) )
-                   ( fieldname = 'ZASIS_RULE' fieldvalues = VALUE #( ( lower_value = 'EXECUTE_ONLY' ) ) ) ) ) ) ) ).
+                   ( fieldname = 'ZASIS_RULE' fieldvalues = VALUE #( ( lower_value = 'EXECUTE_ONLY' ) ) ) ) ) ) )
+      ( object = 'ZASIS_CFG' authorizations = VALUE #(
+        ( VALUE #( ( fieldname = 'ACTVT' fieldvalues = VALUE #( ( lower_value = '06' ) ) )
+                   ( fieldname = 'ZASIS_CKEY' fieldvalues = VALUE #( ( lower_value = 'BULK_MAX' ) ) ) ) ) ) ) ).
     cl_aunit_authority_check=>get_controller( )->restrict_authorizations_to(
       cl_aunit_authority_check=>create_auth_object_set( VALUE #( ( role_authorizations = role ) ) ) ).
   ENDMETHOD.
@@ -81,5 +85,11 @@ CLASS ltcl_auth_checker IMPLEMENTATION.
 
   METHOD activity_denied_without_auth.
     cl_abap_unit_assert=>assert_false( zasis_cl_auth_checker=>is_activity_allowed( '06' ) ).
+  ENDMETHOD.
+
+  METHOD config_activity_is_separate.
+    cl_abap_unit_assert=>assert_true( zasis_cl_auth_checker=>is_config_activity_allowed( '06' ) ).
+    cl_abap_unit_assert=>assert_false( zasis_cl_auth_checker=>is_config_activity_allowed( '01' ) ).
+    cl_abap_unit_assert=>assert_false( zasis_cl_auth_checker=>is_config_activity_allowed( '02' ) ).
   ENDMETHOD.
 ENDCLASS.

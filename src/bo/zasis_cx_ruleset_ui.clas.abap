@@ -8,6 +8,11 @@ CLASS zasis_cx_ruleset_ui DEFINITION
     INTERFACES if_abap_behv_message.
     INTERFACES if_t100_message.
 
+    "! Builds the error reported when global authorization denies an action.
+    CLASS-METHODS no_auth_message
+      IMPORTING !action       TYPE string
+      RETURNING VALUE(result) TYPE REF TO zasis_cx_ruleset_ui.
+
     CONSTANTS: BEGIN OF duplicate_rulesetid,
                  msgid TYPE symsgid      VALUE 'ZASIS_MSGS',
                  msgno TYPE symsgno      VALUE '001',
@@ -129,6 +134,12 @@ ENDCLASS.
 
 
 CLASS zasis_cx_ruleset_ui IMPLEMENTATION.
+
+  METHOD no_auth_message.
+    result = NEW #( textid   = no_auth
+                    severity = if_abap_behv_message=>severity-error
+                    action   = action ).
+  ENDMETHOD.
   METHOD constructor ##ADT_SUPPRESS_GENERATION.
     super->constructor(
       previous  = previous

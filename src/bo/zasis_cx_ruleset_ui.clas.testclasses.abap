@@ -40,6 +40,14 @@ CLASS ltcl_message_consistency IMPLEMENTATION.
 
   METHOD test_no_auth.
     assert_message_resolves( textid = zasis_cx_ruleset_ui=>no_auth ).
+
+    DATA(exc) = zasis_cx_ruleset_ui=>no_auth_message( `Delete` ).
+    cl_abap_unit_assert=>assert_equals( act = exc->if_t100_message~t100key
+                                        exp = zasis_cx_ruleset_ui=>no_auth ).
+    cl_abap_unit_assert=>assert_equals( act = exc->if_abap_behv_message~m_severity
+                                        exp = if_abap_behv_message=>severity-error ).
+    cl_abap_unit_assert=>assert_equals( act = exc->action
+                                        exp = `Delete` ).
   ENDMETHOD.
 
   METHOD test_event_producer_not_exist.

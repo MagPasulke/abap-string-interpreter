@@ -172,9 +172,6 @@ CLASS lhc_ZASIS_I_RULESET DEFINITION INHERITING FROM cl_abap_behavior_handler.
       IMPORTING keys FOR ACTION ruleset~testRuleSet.
     METHODS copyRuleSet FOR MODIFY
       IMPORTING keys FOR ACTION ruleset~copyRuleSet ##CALLED.
-    METHODS no_auth_message
-      IMPORTING !action       TYPE string
-      RETURNING VALUE(result) TYPE REF TO zasis_cx_ruleset_ui.
 
 ENDCLASS.
 
@@ -186,7 +183,7 @@ CLASS lhc_ZASIS_I_RULESET IMPLEMENTATION.
         result-%create = if_abap_behv=>auth-allowed.
       ELSE.
         result-%create = if_abap_behv=>auth-unauthorized.
-        APPEND VALUE #( %msg = no_auth_message( `Create` ) ) TO reported-ruleset.
+        APPEND VALUE #( %msg = zasis_cx_ruleset_ui=>no_auth_message( `Create` ) ) TO reported-ruleset.
       ENDIF.
     ENDIF.
 
@@ -195,7 +192,7 @@ CLASS lhc_ZASIS_I_RULESET IMPLEMENTATION.
         result-%update = if_abap_behv=>auth-allowed.
       ELSE.
         result-%update = if_abap_behv=>auth-unauthorized.
-        APPEND VALUE #( %msg = no_auth_message( `Update` ) ) TO reported-ruleset.
+        APPEND VALUE #( %msg = zasis_cx_ruleset_ui=>no_auth_message( `Update` ) ) TO reported-ruleset.
       ENDIF.
     ENDIF.
 
@@ -204,15 +201,9 @@ CLASS lhc_ZASIS_I_RULESET IMPLEMENTATION.
         result-%delete = if_abap_behv=>auth-allowed.
       ELSE.
         result-%delete = if_abap_behv=>auth-unauthorized.
-        APPEND VALUE #( %msg = no_auth_message( `Delete` ) ) TO reported-ruleset.
+        APPEND VALUE #( %msg = zasis_cx_ruleset_ui=>no_auth_message( `Delete` ) ) TO reported-ruleset.
       ENDIF.
     ENDIF.
-  ENDMETHOD.
-
-  METHOD no_auth_message.
-    result = NEW #( textid   = zasis_cx_ruleset_ui=>no_auth
-                    severity = if_abap_behv_message=>severity-error
-                    action   = action ).
   ENDMETHOD.
 
   METHOD checkUniqueRuleSetId.

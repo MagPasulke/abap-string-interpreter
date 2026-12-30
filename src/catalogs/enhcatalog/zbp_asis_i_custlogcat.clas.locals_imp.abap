@@ -13,41 +13,29 @@ CLASS lhc_custlogcatalog IMPLEMENTATION.
   METHOD get_global_authorizations.
 
     IF requested_authorizations-%create = if_abap_behv=>mk-on.
-      AUTHORITY-CHECK OBJECT 'ZASIS_GRL'
-        ID 'ZASIS_RULE' DUMMY
-        ID 'ACTVT'      FIELD '01'.
-      result-%create = COND #( WHEN sy-subrc = 0 THEN if_abap_behv=>auth-allowed ELSE if_abap_behv=>auth-unauthorized ).
-      IF result-%create = if_abap_behv=>auth-unauthorized.
-        APPEND VALUE #( %msg = NEW zasis_cx_ruleset_ui( textid   = zasis_cx_ruleset_ui=>no_auth
-                                                        severity = if_abap_behv_message=>severity-error
-                                                        action   = |Create| ) )
-               TO reported-custlogcatalog.
+      IF zasis_cl_auth_checker=>is_activity_allowed( '01' ).
+        result-%create = if_abap_behv=>auth-allowed.
+      ELSE.
+        result-%create = if_abap_behv=>auth-unauthorized.
+        APPEND VALUE #( %msg = zasis_cx_ruleset_ui=>no_auth_message( `Create` ) ) TO reported-custlogcatalog.
       ENDIF.
     ENDIF.
 
     IF requested_authorizations-%update = if_abap_behv=>mk-on.
-      AUTHORITY-CHECK OBJECT 'ZASIS_GRL'
-        ID 'ZASIS_RULE' DUMMY
-        ID 'ACTVT'      FIELD '02'.
-      result-%update = COND #( WHEN sy-subrc = 0 THEN if_abap_behv=>auth-allowed ELSE if_abap_behv=>auth-unauthorized ).
-      IF result-%update = if_abap_behv=>auth-unauthorized.
-        APPEND VALUE #( %msg = NEW zasis_cx_ruleset_ui( textid   = zasis_cx_ruleset_ui=>no_auth
-                                                        severity = if_abap_behv_message=>severity-error
-                                                        action   = |Update| ) )
-               TO reported-custlogcatalog.
+      IF zasis_cl_auth_checker=>is_activity_allowed( '02' ).
+        result-%update = if_abap_behv=>auth-allowed.
+      ELSE.
+        result-%update = if_abap_behv=>auth-unauthorized.
+        APPEND VALUE #( %msg = zasis_cx_ruleset_ui=>no_auth_message( `Update` ) ) TO reported-custlogcatalog.
       ENDIF.
     ENDIF.
 
     IF requested_authorizations-%delete = if_abap_behv=>mk-on.
-      AUTHORITY-CHECK OBJECT 'ZASIS_GRL'
-        ID 'ZASIS_RULE' DUMMY
-        ID 'ACTVT'      FIELD '06'.
-      result-%delete = COND #( WHEN sy-subrc = 0 THEN if_abap_behv=>auth-allowed ELSE if_abap_behv=>auth-unauthorized ).
-      IF result-%delete = if_abap_behv=>auth-unauthorized.
-        APPEND VALUE #( %msg = NEW zasis_cx_ruleset_ui( textid   = zasis_cx_ruleset_ui=>no_auth
-                                                        severity = if_abap_behv_message=>severity-error
-                                                        action   = |Delete| ) )
-               TO reported-custlogcatalog.
+      IF zasis_cl_auth_checker=>is_activity_allowed( '06' ).
+        result-%delete = if_abap_behv=>auth-allowed.
+      ELSE.
+        result-%delete = if_abap_behv=>auth-unauthorized.
+        APPEND VALUE #( %msg = zasis_cx_ruleset_ui=>no_auth_message( `Delete` ) ) TO reported-custlogcatalog.
       ENDIF.
     ENDIF.
 

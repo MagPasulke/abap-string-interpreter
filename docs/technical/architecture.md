@@ -40,7 +40,7 @@ The package layout still enforces layering by separating interpreter/runtime cod
 | `ZBP_ASIS_I_EVTPRODCAT` | RAP behavior for event producer catalog maintenance and class/interface validation |
 | `ZBP_ASIS_I_CONFIG` | RAP behavior for configuration maintenance (`ZASIS_UI_CONFIG`); validates the key against the fixed values of domain `ZASIS_CONFIG_KEY` |
 | `ZASIS_IF_CUSTOMLOGIC` | Interface for pluggable custom extraction logic per rule item |
-| `ZASIS_CL_AUTH_CHECKER` | Wraps `AUTHORITY-CHECK` for interpreter and HTTP handler authorization and for the global authorization of `ZBP_ASIS_I_RULESET` |
+| `ZASIS_CL_AUTH_CHECKER` | Wraps `AUTHORITY-CHECK` for the interpreter and HTTP handler, and for global RAP authorization of RuleSets and both catalogs (`ZASIS_GRL`) and configuration (`ZASIS_CFG`) |
 
 ### HTTP Handler Architecture
 
