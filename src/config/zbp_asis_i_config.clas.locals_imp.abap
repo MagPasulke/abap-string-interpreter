@@ -11,8 +11,8 @@ CLASS lhc_config IMPLEMENTATION.
   METHOD get_global_authorizations.
 
     IF requested_authorizations-%create = if_abap_behv=>mk-on.
-      AUTHORITY-CHECK OBJECT 'ZASIS_GRL'
-        ID 'ZASIS_RULE' DUMMY
+      AUTHORITY-CHECK OBJECT 'ZASIS_CFG'
+        ID 'ZASIS_CKEY' DUMMY
         ID 'ACTVT'      FIELD '01'.
       result-%create = COND #( WHEN sy-subrc = 0 THEN if_abap_behv=>auth-allowed ELSE if_abap_behv=>auth-unauthorized ).
       IF result-%create = if_abap_behv=>auth-unauthorized.
@@ -24,8 +24,8 @@ CLASS lhc_config IMPLEMENTATION.
     ENDIF.
 
     IF requested_authorizations-%update = if_abap_behv=>mk-on.
-      AUTHORITY-CHECK OBJECT 'ZASIS_GRL'
-        ID 'ZASIS_RULE' DUMMY
+      AUTHORITY-CHECK OBJECT 'ZASIS_CFG'
+        ID 'ZASIS_CKEY' DUMMY
         ID 'ACTVT'      FIELD '02'.
       result-%update = COND #( WHEN sy-subrc = 0 THEN if_abap_behv=>auth-allowed ELSE if_abap_behv=>auth-unauthorized ).
       IF result-%update = if_abap_behv=>auth-unauthorized.
@@ -37,8 +37,8 @@ CLASS lhc_config IMPLEMENTATION.
     ENDIF.
 
     IF requested_authorizations-%delete = if_abap_behv=>mk-on.
-      AUTHORITY-CHECK OBJECT 'ZASIS_GRL'
-        ID 'ZASIS_RULE' DUMMY
+      AUTHORITY-CHECK OBJECT 'ZASIS_CFG'
+        ID 'ZASIS_CKEY' DUMMY
         ID 'ACTVT'      FIELD '06'.
       result-%delete = COND #( WHEN sy-subrc = 0 THEN if_abap_behv=>auth-allowed ELSE if_abap_behv=>auth-unauthorized ).
       IF result-%delete = if_abap_behv=>auth-unauthorized.
