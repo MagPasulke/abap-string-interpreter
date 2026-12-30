@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.5.0](https://github.com/MagPasulke/abap-string-interpreter/compare/abap-string-interpreter-v1.4.0...abap-string-interpreter-v1.5.0) (2026-12-30)
+
+
+### Features
+
+* add dedicated authorization object for config maintenance ([#270](https://github.com/MagPasulke/abap-string-interpreter/issues/270)) ([19c1c00](https://github.com/MagPasulke/abap-string-interpreter/commit/19c1c00249e95112e10f684c245413bb3c88cc68))
+* limit the size of HTTP request inputs ([#268](https://github.com/MagPasulke/abap-string-interpreter/issues/268)) ([8069c5c](https://github.com/MagPasulke/abap-string-interpreter/commit/8069c5ce3ea697198e98223c6a4f62074b71b0b5))
+
+
+### Bug Fixes
+
+* **utils:** handle unlimited and zero page size in domain value help ([#267](https://github.com/MagPasulke/abap-string-interpreter/issues/267)) ([03f1cc9](https://github.com/MagPasulke/abap-string-interpreter/commit/03f1cc9fdfae37f2fa32ce98dfc9c44d00ee82ff))
+
+
+### Development & Tooling
+
+* update the pinned open-abap libraries with Renovate ([#271](https://github.com/MagPasulke/abap-string-interpreter/issues/271)) ([84d8114](https://github.com/MagPasulke/abap-string-interpreter/commit/84d8114f079dbc78f7ae02a9ea5612cb31065948))
+
 ## [1.4.0](https://github.com/MagPasulke/abap-string-interpreter/compare/abap-string-interpreter-v1.3.0...abap-string-interpreter-v1.4.0) (2026-12-29)
 
 
